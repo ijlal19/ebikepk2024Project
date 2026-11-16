@@ -169,7 +169,7 @@ const Header = () => {
                 </div>
 
             </Box>
-            <BottomBar />
+            <BottomBar onLogin={() => setOpenmodal(true)} />
         </>
     )
 }
