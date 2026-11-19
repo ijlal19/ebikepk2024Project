@@ -11,6 +11,7 @@ import { cloudinaryLoader, isLoginUser } from "@/genericFunctions/geneFunc";
 import { numericOnly, publishAd, uplaodImageFunc } from "@/genericFunctions/geneFunc"
 import Loader from "@/ebikeWeb/sharedComponents/loader/loader"
 import { checkAuthAndRedirect } from "@/ebike-panel/ebike-panel-Function/globalfunction";
+import { getPublicAdLinks, publishPublicAd } from '@/ebikeWeb/utils/publicAd';
 const jsCookie = require('js-cookie');
 const cityOptions = getSortedCityOptions(CityArr);
 
@@ -122,9 +123,11 @@ const SearchableDropdown = ({ id, value, placeholder = "Search", options, onChan
     );
 };
 
-const SellUsedBike = () => {
+const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean }) => {
 
     const [isLoading, setIsLoading] = useState(false)
+    const [publishedLinks, setPublishedLinks] = useState<ReturnType<typeof getPublicAdLinks> | null>(null)
+    const submitInProgress = useRef(false)
     const Router = useRouter()
     const [city, setCity] = useState('');
     const [modelYear, setModelYear] = useState('');
@@ -162,6 +165,7 @@ const SellUsedBike = () => {
 
     useEffect(() => {
         fetchBrandOptions()
+        if (publicSubmission) return
         let _isLoginUser = isLoginUser()
         if (_isLoginUser?.login) {
             setCustomer(_isLoginUser.info)
@@ -181,7 +185,7 @@ const SellUsedBike = () => {
             setCustomer("not_login")
             Router.push('/')
         }
-    }, [])
+    }, [publicSubmission])
 
     const fetchBrandOptions = async () => {
         const res = await getbrandData()
@@ -278,8 +282,10 @@ const SellUsedBike = () => {
 
     const handelsubmit = async () => {
   
-        if ((!customer || customer == "not_login" || customer?.id == undefined) && !adminToken) {
+        if (isLoading || submitInProgress.current || publishedLinks) return;
+        if (!publicSubmission && (!customer || customer == "not_login" || customer?.id == undefined) && !adminToken) {
             Router.push('/')
+            return
         }
 
         if (!title || title.length < 2) {
@@ -319,7 +325,7 @@ const SellUsedBike = () => {
             alert("Please write correct seller Name")
             return
         }
-        else if (!mobile || mobile.length != 11 || !numericOnly(mobile)) {
+        else if (!mobile || mobile.length != 11 || !numericOnly(mobile) || (publicSubmission && !/^03\d{9}$/.test(mobile))) {
             alert("Please write correct mobile number")
             return
         }
@@ -347,7 +353,7 @@ const SellUsedBike = () => {
             "title": title,
             "meta_title": metaTitle,
             "tag": tag,
-            "uid": customer?.id,
+            ...(!publicSubmission ? { uid: customer?.id } : {}),
             "yearId": modelYear,
             "images": imageArr,
             "videoUrl": videoUrl,
@@ -357,6 +363,23 @@ const SellUsedBike = () => {
 
         if(adminToken){
            obj["is_certified"] = true
+        }
+
+        if (publicSubmission) {
+            submitInProgress.current = true;
+            setIsLoading(true);
+            setMsg('');
+            try {
+                const bike = await publishPublicAd(obj);
+                setPublishedLinks(getPublicAdLinks(bike, window.location.origin));
+                window.scrollTo(0, 0);
+            } catch (error) {
+                setMsg(error instanceof Error ? error.message : 'Unable to publish ad. Please try again.');
+            } finally {
+                submitInProgress.current = false;
+                setIsLoading(false);
+            }
+            return;
         }
 
         setIsLoading(true)
@@ -468,9 +491,21 @@ const SellUsedBike = () => {
     return (
         <div className={styles.usedbike_form_main}>
             <div className={styles.form_container}>
-                <Typography className={styles.form_heading}>Sell Your Bike</Typography>
-
+                <Typography className={styles.form_heading}>{publicSubmission ? 'Post a Bike Ad' : 'Sell Your Bike'}</Typography>
+                {publishedLinks ? (
+                    <div className={styles.form_input_div}>
+                        <p role="status">Ad published successfully and approved.</p>
+                        <p><a href={publishedLinks.adUrl} target="_blank" rel="noopener noreferrer">View published ad</a></p>
+                        {publishedLinks.whatsappUrl ? (
+                            <p><a href={publishedLinks.whatsappUrl} target="_blank" rel="noopener noreferrer nofollow">Send on WhatsApp to {mobile}</a></p>
+                        ) : <p>A WhatsApp link could not be created for this number.</p>}
+                        <p>WhatsApp will open with the ad link. Press Send to share it with the seller.</p>
+                        <button type="button" className={styles.post_button} onClick={() => window.location.reload()}>Post another ad</button>
+                    </div>
+                ) : (
                 <div className={styles.form_input_div} >
+                    {publicSubmission && <p>No login required. Your ad will be published immediately.</p>}
+                    {msg && <p role="alert">{msg}</p>}
                     <Typography>
                         <label htmlFor="title" className={styles.title_label}>Title*</label>
                     </Typography>
@@ -634,8 +669,9 @@ const SellUsedBike = () => {
                     </Typography>
 
                     <Typography className={styles.permission}><input checked={isAggreed} onChange={(e) => { setIsAggreed(e.target.checked) }} type="checkbox" /><span className={styles.permission_text}>By checking you agree to our terms & condition</span></Typography>
-                    <button disabled={isLoading} className={styles.post_button} onClick={handelsubmit} >Post Now</button>
+                    <button disabled={isLoading} className={styles.post_button} onClick={handelsubmit} >{isLoading ? 'Please wait...' : 'Post Now'}</button>
                 </div>
+                )}
             </div>
             <div className={styles.load_div}>
                 <Loader isLoading={isLoading} />
