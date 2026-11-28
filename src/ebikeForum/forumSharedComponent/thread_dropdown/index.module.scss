@@ -17,9 +17,11 @@
             outline: none;
             padding: 10px 12px !important;
             border-radius: 10px;
-            font-size: 0.84rem;
+            font-size: 1rem;
             color: #243746;
             background: #f8fbfe;
         }
     }
 }
+
+.main select:focus-visible { outline: 2px solid #2681c3; outline-offset: 2px; }

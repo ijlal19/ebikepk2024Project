@@ -91,7 +91,7 @@ export default function AllNewBikes({ initialBrandData = [] }: { initialBrandDat
         <section className={styles.hero} aria-labelledby="brand-title">
           <div className={styles.heroCopy}>
             <div className={styles.eyebrow}><span /> THE {name.toUpperCase()} COLLECTION</div>
-            <h1 id="brand-title">{name} bikes<br /><span>in Pakistan.</span></h1>
+            <h1 id="brand-title">{name} Bikes<br /><span>in Pakistan.</span></h1>
             <p>Find your next ride. Explore {name} models, compare prices and discover the specifications that matter to you.</p>
             <a href="#brand-models" className={styles.primaryButton}>Explore models <ArrowForward fontSize="small" /></a>
           </div>
@@ -110,7 +110,7 @@ export default function AllNewBikes({ initialBrandData = [] }: { initialBrandDat
         <div className={styles.content}>
           <div className={styles.mainColumn}>
             <section id="brand-models" className={styles.models} aria-labelledby="models-title">
-              <div className={styles.sectionHeading}><div><span className={styles.kicker}>FIND YOUR RIDE</span><h2 id="models-title">{name} bike models</h2><p>Explore the range. Get to know every detail.</p></div><span className={styles.count}>{bikes.length} models</span></div>
+              <div className={styles.sectionHeading}><div><span className={styles.kicker}>FIND YOUR RIDE</span><h2 id="models-title">{name} Bike models</h2><p>Explore the range. Get to know every detail.</p></div><span className={styles.count}>{bikes.length} models</span></div>
               <div className={styles.toolbar}>
                 <label className={styles.search}><Search /><span className={styles.srOnly}>Search {name} models</span><input type="search" placeholder="Search a model…" value={query} onChange={event => setQuery(event.target.value)} /></label>
                 <label className={styles.sort}><span>Sort by</span><select value={sort} onChange={event => setSort(event.target.value)}><option value="default">Default order</option><option value="low">Price: Low to high</option><option value="high">Price: High to low</option><option value="name">Name: A to Z</option></select></label>

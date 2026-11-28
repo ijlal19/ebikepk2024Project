@@ -6,7 +6,7 @@ export type PublishedAd = {
     mobileNumber: string | number;
 };
 
-export async function publishPublicAd(data: Record<string, unknown>): Promise<PublishedAd> {
+export async function publishPublicAd(data: Record<string, unknown> & { key: string }): Promise<PublishedAd> {
     const response = await fetch(`${Gconfig.ebikeApi}classified/create-add-public`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

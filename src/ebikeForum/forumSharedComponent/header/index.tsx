@@ -1,129 +1,66 @@
-'use client'
-import { Box, Button, Typography, useMediaQuery } from "@mui/material";
-import FormatListBulletedOutlinedIcon from '@mui/icons-material/FormatListBulletedOutlined';
-import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
-import MoreHorizSharpIcon from '@mui/icons-material/MoreHorizSharp';
-import EditCalendarIcon from '@mui/icons-material/EditCalendar';
+"use client";
+import { Suspense, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import SearchIcon from "@mui/icons-material/Search";
+import AddIcon from "@mui/icons-material/Add";
 import { isLoginUser } from "@/genericFunctions/geneFunc";
-import MenuIcon from '@mui/icons-material/Menu';
-
-// import SearchIcon from '@mui/icons-material/Search';
-import SearchIcon from '@mui/icons-material/Search';
 import Create_thread_popup from "../thread_popup";
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import styles from './index.module.scss';
-
-const Header = () => {
-    const isMobile = useMediaQuery("(max-width:768px)")
-    const [IsLogin, setIsLogin] = useState<any>('not_login')
+import styles from "./index.module.scss";
+function ForumHeader() {
+    const [user, setUser] = useState<any>(null);
     const [open, setOpen] = useState(false);
-    const [searchTerm, setSearchTerm] = useState("");
+    const [search, setSearch] = useState("");
     const router = useRouter();
-
-    useEffect(() => {
-        let _isLoginUser = isLoginUser()
-        if (_isLoginUser?.login) {
-            setIsLogin(_isLoginUser.info)
-        }
-        else {
-            setIsLogin("not_login")
-        }
-    }, [])
-
-    const handlepopup = () => {
-        if (!IsLogin || IsLogin == "not_login" || IsLogin?.id == undefined) {
-            alert('You must be logged in to post a thread.')
-            return
-        }
-        else {
+    const pathname = usePathname();
+    const params = useSearchParams();
+    useEffect(() => { const session = isLoginUser(); if (session?.login)
+        setUser(session.info); }, []);
+    useEffect(() => { setSearch(params.get("q") || ""); }, [params]);
+    const sort = params.get("sort") || "";
+    const tabs = [{ label: "All forums", sort: "" }, { label: "Latest", sort: "new" }, { label: "Most viewed", sort: "top" }];
+    return (<header className={styles.banner_box}>
+            <div className={styles.hero}>
+                <div className={styles.hero_copy}>
+                    <Link href="/forum" className={styles.eyebrow}>EBIKE COMMUNITY</Link>
+                    <h1>Every ride starts with a conversation.</h1>
+                    <p>Ask questions, share your experience, and connect with riders across Pakistan.</p>
+                </div>
+                <button className={styles.create_btn} onClick={() => {
+            if (!user?.id) {
+                alert("You must be logged in to post a thread.");
+                return;
+            }
             setOpen(true);
-            // console.log(`login data${IsLogin?.userFullName}`)
-        }
-    }
-
-    const submitSearch = () => {
-        const parsed = searchTerm.trim();
-        if (!parsed) {
-            router.push("/forum");
-            return;
-        }
-        router.push(`/forum?q=${encodeURIComponent(parsed)}`);
-    };
-
-    return (
-        <Box className={styles.banner_box}>
-            <img src="https://res.cloudinary.com/dzfd4phly/image/upload/c_limit,dpr_auto,f_auto,q_auto,w_1200,fl_strip_profile/v1773120019/1.jpg_4_rgclgp.jpg" alt="ebike forum banner" className={styles.image} />
-            <Box className={styles.header_main}>
-                <Box className={styles.header_container}>
-                    <Box className={styles.content_box}>
-
-                        <Box className={styles.logo_box}>
-                            <img src="https://res.cloudinary.com/duiuzkifx/image/upload/c_limit,dpr_auto,f_auto,q_auto,w_180,fl_strip_profile/v1592465223/staticFiles/logon_ayhmct.png" alt="" className={styles.logo_image} />
-                        </Box>
-                        <div className={styles.input_box}>
-                            <input
-                                type="text"
-                                className={styles.input1}
-                                placeholder="Search eBike forums"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") submitSearch();
-                                }}
-                            />
-                            <button className={styles.btn} onClick={submitSearch}><SearchIcon /></button>
-                        </div>
-                        <div className={styles.thread_main_box} style={{ display: isMobile ? "none" : "flex" }}>
-                            <Button
-                                className={styles.thread_box}
-                                onClick={handlepopup}
-                                disableRipple
-                            >
-                                <EditCalendarIcon sx={{ color: "white", marginRight: "4px", fontSize: "20px" }} />
-                                <Typography className={styles.ct_thread}>Create Thread</Typography>
-                            </Button>
-                            <Button
-                                className={styles.thread_box}
-                                onClick={() => router.push("/forum?sort=new")}
-                                disableRipple
-                            >
-                                <LocalFireDepartmentIcon sx={{ color: "white", marginRight: "4px", fontSize: "20px" }} />
-                                <Typography className={styles.ct_thread} >New</Typography>
-                            </Button>
-                            <Button
-                                className={styles.thread_box}
-                                onClick={() => router.push("/forum")}
-                                disableRipple
-                            >
-                                <FormatListBulletedOutlinedIcon sx={{ color: "white", marginRight: "4px", fontSize: "20px" }} />
-                                <Typography className={styles.ct_thread} >Forum</Typography>
-                            </Button>
-                            <Button
-                                className={styles.thread_box}
-                                onClick={() => router.push("/forum?sort=top")}
-                                disableRipple
-                            >
-                                <MoreHorizSharpIcon sx={{ color: "white", marginRight: "4px", fontSize: "20px" }} />
-                                <Typography className={styles.ct_thread} >Top</Typography>
-                            </Button>
-                        </div>
-                        <div className={styles.thread_main_box} style={{ display: isMobile ? "flex" : "none" }}>
-                            <Button
-                                className={styles.thread_box}
-                                onClick={handlepopup}
-                                disableRipple
-                            >
-                                <MenuIcon sx={{ color: "white", marginRight: "4px", fontSize: "20px" }} />
-                                {/* <Typography className={styles.ct_thread} onClick={handlepopup}>Create Thread</Typography> */}
-                            </Button>
-                        </div>
-                    </Box>
-
-                </Box>
-            </Box>
-            <Create_thread_popup open={open} setOpen={setOpen} IsLogin={IsLogin} />
-        </Box>
-    )
+        }}><AddIcon /> Start a discussion</button>
+            </div>
+            <div className={styles.toolbar}>
+                <nav aria-label="Forum navigation" className={styles.tabs}>
+                    {tabs.map(tab => {
+            const query = new URLSearchParams(params.toString());
+            if (tab.sort)
+                query.set("sort", tab.sort);
+            else
+                query.delete("sort");
+            const base = pathname.startsWith("/forum") ? pathname : "/forum";
+            return <Link key={tab.label} href={`${base}${query.size ? `?${query}` : ""}`} aria-current={sort === tab.sort ? "page" : undefined} className={sort === tab.sort ? styles.active : ""}>{tab.label}</Link>;
+        })}
+                </nav>
+                <form role="search" className={styles.search} onSubmit={event => {
+            event.preventDefault();
+            const query = new URLSearchParams(params.toString());
+            if (search.trim())
+                query.set("q", search.trim());
+            else
+                query.delete("q");
+            const base = pathname.startsWith("/forum") ? pathname : "/forum";
+            router.push(`${base}${query.size ? `?${query}` : ""}`);
+        }}>
+                    <input aria-label="Search forums" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversations…"/>
+                    <button aria-label="Search" type="submit"><SearchIcon /></button>
+                </form>
+            </div>
+            <Create_thread_popup open={open} setOpen={setOpen} IsLogin={user} onThreadCreated={() => { window.location.reload(); }}/>
+        </header>);
 }
-export default Header
+export default function Header() { return <Suspense fallback={null}><ForumHeader /></Suspense>; }

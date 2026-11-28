@@ -2,20 +2,19 @@
 import { Communities, Motorforums, Topcontributer } from "@/ebikeForum/forumSharedComponent/motrocycle_forums";
 import { getCurrentForumViews, getMainCategory, incrementForumView } from "@/ebikeForum/forumFunction/globalFuntions";
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { Box, Grid, Typography, useMediaQuery } from "@mui/material";
+import { Box, Grid, Typography } from "@mui/material";
 import Loader from "@/ebikeForum/forumSharedComponent/loader/loader";
 import CommentIcon from '@mui/icons-material/Comment';
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import styles from './index.module.scss';
+import Link from "next/link";
 import { timeAgo } from "@/genericFunctions/geneFunc";
 
 const Home = () => {
     const [mainCategoryData, setMainCategoryData] = useState<any>([])
-    const isMobile = useMediaQuery('(max-width:768px)');
     const [isLoading, setIsLoading] = useState(false);
 
-    const router = useRouter()
     const searchParams = useSearchParams();
     const searchQuery = (searchParams.get("q") || "").trim().toLowerCase();
     const sortType = (searchParams.get("sort") || "").trim().toLowerCase();
@@ -59,29 +58,18 @@ const Home = () => {
         fetchMainCategory()
     }, [fetchMainCategory])
 
-    const handleRoute = async (subCateginfo: any) => {
-        await incrementForumView("sub", subCateginfo);
-
-        var name = subCateginfo.name;
-        name = name.replace(/\s+/g, '-');
-        name = name.replace('\/', '-');
-        var lowerTitle = name.toLowerCase();
-        lowerTitle = '' + lowerTitle.replaceAll("?", "")
-        router.push(`/forum/${lowerTitle}/${subCateginfo?.id}`);
-    };
-
     return (
         <Box>
             {
                 !isLoading ?
-                    <Box sx={{ backgroundColor: '#f2f2f2', }}>
+                    <Box sx={{ backgroundColor: '#f5f7fa', }}>
                         <Grid container className={styles.forums_container}>
                             <Grid item xs={12} className={styles.content_grid}>
                                 {
                                     [...(mainCategoryData || [])].reverse().map((e: any, i: any) => {
                                         return (
-                                            <Box key={i}>
-                                                <Typography className={styles.welcome_heading}>
+                                            <Box key={e?.id || i} className={styles.category_section}>
+                                                <Typography component="h2" className={styles.welcome_heading}>
                                                     {e?.name}
                                                 </Typography>
                                                 <Typography className={styles.heading_desc}>
@@ -98,8 +86,8 @@ const Home = () => {
                                                             <Grid item xs={10} md={11} className={styles.card_main}>
                                                                 <Grid container>
                                                                     <Grid item xs={12} md={8} className={styles.card_details}>
-                                                                        <Typography className={styles.card_title} onClick={() => handleRoute(data)}>{data?.name}</Typography>
-                                                                        <Typography className={styles.card_desc} sx={{ display: isMobile ? 'none' : '' }}>{data?.description}</Typography>
+                                                                        <Link className={styles.card_title} href={`/forum/${String(data?.name || "forum").toLowerCase().replace(/[^a-z0-9]+/g, "-")}/${data?.id}`} onClick={() => { void incrementForumView("sub", data); }}>{data?.name}</Link>
+                                                                        <Typography className={styles.card_desc}>{data?.description}</Typography>
                                                                     </Grid>
 
                                                                     <Grid item xs={12} md={4} className={styles.card_analys}>
@@ -122,7 +110,7 @@ const Home = () => {
                                     </Box>
                                 )}
                             </Grid>
-                            <Grid item xs={12} sx={{ display: isMobile ? 'none' : '' }}>
+                            <Grid item xs={12}>
                                 <Motorforums />
                                 <Topcontributer />
                                 <Communities />

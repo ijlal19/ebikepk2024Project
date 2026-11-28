@@ -1,13 +1,14 @@
 'use client';
+import Link from "next/link";
 import React, { useCallback, useEffect, useState } from 'react';
 import { getCurrentForumViews, getSubCatgeorybyId } from '@/ebikeForum/forumFunction/globalFuntions';
 import { Motorforums, Topforums } from '../../forumSharedComponent/motrocycle_forums/index'
 import Create_thread_popup from '@/ebikeForum/forumSharedComponent/thread_popup';
-import { Box, Button, Grid, Typography, useMediaQuery } from '@mui/material';
+import { Box, Button, Grid, Typography } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import Loader from '@/ebikeForum/forumSharedComponent/loader/loader';
 import { isLoginUser, timeAgo } from '@/genericFunctions/geneFunc';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams } from 'next/navigation';
 import CommentIcon from '@mui/icons-material/Comment';
 import CreateIcon from '@mui/icons-material/Create';
 import styles from './index.module.scss';
@@ -16,12 +17,10 @@ function Allforums() {
 
     const [SubCategorybyId, setSubCategbyId] = useState<any>([])
     const [IsLogin, setIsLogin] = useState<any>('not_login');
-    const isMobile = useMediaQuery('(max-width:768px)');
     const [isLoading, setIsLoading] = useState(false);
     const [open, setOpen] = useState(false);
     const { slug2 } = useParams()
     const IDnumber = Number(slug2)
-    const router = useRouter()
     const searchParams = useSearchParams();
     const searchQuery = (searchParams.get("q") || "").trim().toLowerCase();
     const sortType = (searchParams.get("sort") || "").trim().toLowerCase();
@@ -85,20 +84,12 @@ function Allforums() {
         }
     }
 
-    const handleRoute = (Threadinfo: any) => {
-        var title = Threadinfo.title;
-        title = title.replace(/\s+/g, '-');
-        var lowerTitle = title.toLowerCase();
-        lowerTitle = '' + lowerTitle.replaceAll("?", "")
-        router.push(`/threads/${lowerTitle}/${Threadinfo.id}`);
-    };
-
     return (
         <Box>
             <Box className={styles.heading_box}>
                 <Box className={styles.heading_inner_box}>
-                    <Typography className={styles.banner_heading}>
-                        {SubCategorybyId?.name}
+                    <Typography component="h1" className={styles.banner_heading}>
+                        {SubCategorybyId?.name || "Discussions"}
 
                     </Typography>
                     <Button disableRipple className={styles.pencil_btn} onClick={handleOpen}>
@@ -106,7 +97,7 @@ function Allforums() {
                     </Button>
                 </Box>
             </Box>
-            <Box sx={{ backgroundColor: '#f2f2f4' }}>
+            <Box sx={{ backgroundColor: '#f5f7fa' }}>
                 {!isLoading ? (
                     <Box className={styles.home_main}>
                         <Grid container className={styles.home_grid_main}>
@@ -122,7 +113,7 @@ function Allforums() {
                                             <Grid item xs={10} md={11} className={styles.card_main}>
                                                 <Grid container>
                                                     <Grid item xs={12} md={8} className={styles.card_details}>
-                                                        <Typography className={styles.card_title} onClick={() => handleRoute(e)}>{e?.title}</Typography>
+                                                        <Link className={styles.card_title} href={`/threads/${String(e?.title || "discussion").toLowerCase().replace(/[^a-z0-9]+/g, "-")}/${e?.id}`}>{e?.title}</Link>
                                                         <Typography className={styles.card_desc}>{e?.user_name}<span style={{ marginLeft: 4, marginRight: 4, fontWeight: 'bold' }}>·</span>{e?.createdAt?.slice(0, 10)}</Typography>
                                                     </Grid>
 

@@ -1,4 +1,5 @@
 'use client'
+import ForumNavigation from '../panel-ebike-fourms/ForumNavigation';
 import { addNewCity, ChangeApprove, ChangeDealerApprove, ChangeDealerFeatured, ChangeFeatured, ChangeMechanicApprove, ChangeMechanicFeatured, DeleteBlogById, DeleteBrandCompany, DeleteBrandbyId, DeleteCitybyId, DeleteDealerbyId, DeleteMainForumCategory, DeleteMechanicbyId, DeleteNewBikeById, DeletePagebyId, DeleteProductbyId, DeleteThread, DeleteThreadComment, DeleteUsedBikeById, getAllBlog, getAllDealer, getAllMechanics, getAllNewBike, getAllPages, getCityData, getCustomBikeAd, getShopCategory, getShopMainCategory, getSessionData, GetAllMainForumCategory, GetAllSubForumCategory, GetAllThreads, GetAllThreadsComments, GetCompanyBrand, GetAllVideos, DeleteBikeVideo, AddNewVideo, getbrandData, getAllAuthors } from "@/ebike-panel/ebike-panel-Function/globalfunction";
 import { AddForumMainCategory, AddForumThread, AddForumThreadComment, AddShopBrandPopup, BasicModal, EditForumMainCategory, EditForumThread, EditForumThreadComment, EditVideo, ShopBrandPopup } from "./popup";
 import { add3Dots, priceWithCommas, cloudinaryLoader } from "@/genericFunctions/geneFunc";
@@ -3401,6 +3402,7 @@ const ForuAllMainCateg = () => {
             {
                 !isLoading ?
                     <div className={styles.forum_table_container}>
+                        <ForumNavigation count={filteredCategory.length} />
                         <div className={styles.forum_table_header}>
                             <p className={styles.forum_table_heading}>Forum Main Categories</p>
                             <button className={styles.forum_primary_btn} onClick={handleAddBrand}>Add Main Category</button>
@@ -3536,6 +3538,7 @@ const ThreadList_Card = () => {
             <New_header />
             {!IsLoading ? (
                 <div className={styles.forum_table_container}>
+                        <ForumNavigation count={filteredThread.length} />
                     <div className={styles.forum_table_header}>
                         <p className={styles.forum_table_heading}>Forum Threads</p>
                         <button className={styles.forum_primary_btn} onClick={handleOpenAdd}>Add Thread</button>
@@ -3545,14 +3548,14 @@ const ThreadList_Card = () => {
                             {filterMainId && <button className={styles.forum_filter_btn} onClick={() => router.push(`/ebike-panel/dashboard/all-sub-category?main=${filterMainId}`)}>Back To Sub Categories</button>}
                             {filterSubId && <span className={styles.forum_filter_label}>Sub Category: {selectedSubCategory?.name || `#${filterSubId}`}</span>}
                         </div>
-                        <form className={styles.input_box}>
+                        <form className={styles.input_box} onSubmit={(event) => event.preventDefault()}>
                             <input
                                 type="text"
                                 value={searchTerm}
                                 onChange={handleSearch}
                                 placeholder='Search by ID, title or user'
                                 className={styles.input} />
-                            <button className={styles.btn}><SearchIcon className={styles.icon} /></button>
+                            <button type="submit" aria-label="Search forum records" className={styles.btn}><SearchIcon className={styles.icon} /></button>
                         </form>
                     </div>
                     <div className={styles.forum_table_wrapper}>
@@ -3688,6 +3691,7 @@ const ThreadComments_Card = () => {
             <New_header />
             {!IsLoading ? (
                 <div className={styles.forum_table_container}>
+                        <ForumNavigation count={filteredComments.length} />
                     <div className={styles.forum_table_header}>
                         <p className={styles.forum_table_heading}>Forum Comments</p>
                         <button className={styles.forum_primary_btn} onClick={handleOpenAdd}>Add Comment</button>
@@ -3697,14 +3701,14 @@ const ThreadComments_Card = () => {
                             {filterSubId && <button className={styles.forum_filter_btn} onClick={() => router.push(`/ebike-panel/dashboard/all-threads?sub=${filterSubId}${filterMainId ? `&main=${filterMainId}` : ''}`)}>Back To Threads</button>}
                             {filterThreadId && <span className={styles.forum_filter_label}>Thread: {selectedThread?.title || `#${filterThreadId}`}</span>}
                         </div>
-                        <form className={styles.input_box}>
+                        <form className={styles.input_box} onSubmit={(event) => event.preventDefault()}>
                             <input
                                 type="text"
                                 value={searchTerm}
                                 onChange={handleSearch}
                                 placeholder='Search by ID, thread ID, user or comment'
                                 className={styles.input} />
-                            <button className={styles.btn}><SearchIcon className={styles.icon} /></button>
+                            <button type="submit" aria-label="Search forum records" className={styles.btn}><SearchIcon className={styles.icon} /></button>
                         </form>
                     </div>
                     <div className={styles.forum_table_wrapper}>

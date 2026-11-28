@@ -28,9 +28,9 @@
     }
 
     .popup_main {
-        background: linear-gradient(165deg, #ffffff 0%, #f6fafe 100%);
+        background: #fff;
         width: 100%;
-        padding: 16px !important;
+        padding: 24px !important;
         box-sizing: border-box;
         border-radius: 16px;
         border: 1px solid #d9e4ec;
@@ -99,9 +99,9 @@
                 background-color: #f8fbfe;
                 outline: none;
                 padding: 11px !important;
-                font-size: 0.84rem;
-                max-height: 140px;
-                min-height: 110px;
+                font-size: 1rem;
+                max-height: 300px;
+                min-height: 150px;
                 border-radius: 12px;
                 margin-top: 6px !important;
                 border: 1px solid #cfdde8;
@@ -117,7 +117,7 @@
                 box-sizing: border-box;
                 margin-top: 6px;
                 padding: 9px 10px;
-                font-size: 0.84rem;
+                font-size: 1rem;
                 outline: none;
                 background-color: #f8fbfe;
                 border-radius: 10px;
@@ -139,11 +139,11 @@
                 background: linear-gradient(135deg, #1382ca 0%, #0f6297 100%);
                 color: #ffffff;
                 text-transform: none !important;
-                font-size: 0.78rem;
+                font-size: 0.875rem;
                 font-family: 'LatoBold';
                 letter-spacing: 0.2px;
                 padding: 8px 14px !important;
-                border-radius: 999px;
+                border-radius: 8px;
             }
 
             .cancel_btn {
@@ -151,11 +151,15 @@
                 border: 1px solid #8fa2b0;
                 color: #243746;
                 text-transform: none !important;
-                font-size: 0.78rem;
+                font-size: 0.875rem;
                 padding: 8px 14px !important;
-                border-radius: 999px;
+                border-radius: 8px;
                 background-color: #ffffff;
             }
         }
     }
 }
+
+.dialog_title { color: #17334b; font-family: 'LatoBold', sans-serif; font-size: 1.5rem; margin: 0 0 8px; }
+.dialog_description { color: #627284; font-size: .875rem; line-height: 1.6; margin: 0 0 24px; }
+.popup_container :is(input, textarea, button):focus-visible { outline: 2px solid #2681c3; outline-offset: 2px; }

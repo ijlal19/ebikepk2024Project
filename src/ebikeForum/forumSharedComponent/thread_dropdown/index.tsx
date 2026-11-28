@@ -38,7 +38,7 @@ function Thread_dropdown({ setMainCatge = () => { }, setSubCatgeId }: any) {
     <div className={styles.main}>
 
       <div className={styles.category_main}>
-        <select name="category" id="category-select" value={selectedCategory} onChange={handleChange} className={styles.catgegory_select}>
+        <select aria-label="Category" name="category" id="category-select" value={selectedCategory} onChange={handleChange} className={styles.catgegory_select}>
           <option value="" disabled className={styles.catgegory_def_opt}>Select Category</option>
           {
             mainCategoryData?.map((e: any, i: any) => {
@@ -51,7 +51,7 @@ function Thread_dropdown({ setMainCatge = () => { }, setSubCatgeId }: any) {
       </div>
 
       <div className={styles.subcatgegory}>
-        <select name="sub-category" id="sub-category-select" value={selectedSubCategory} className={styles.subcatgegory_select} onChange={handleSubcategory}>
+        <select aria-label="Subcategory" name="sub-category" id="sub-category-select" value={selectedSubCategory} className={styles.subcatgegory_select} onChange={handleSubcategory}>
           <option value="" disabled className={styles.subcatgegory_def_opt}>
             Select Subcategory
           </option>

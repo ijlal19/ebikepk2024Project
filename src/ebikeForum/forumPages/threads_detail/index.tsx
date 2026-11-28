@@ -5,6 +5,7 @@ import { getthreadbyId, incrementForumView, postthreadComment } from "@/ebikeFor
 import { Box, Button, Grid, Typography, useMediaQuery } from "@mui/material";
 import Loader from "@/ebikeForum/forumSharedComponent/loader/loader";
 import { isLoginUser, timeAgo } from '@/genericFunctions/geneFunc';
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import styles from './index.module.scss';
 
@@ -14,6 +15,7 @@ const Forum_details = () => {
     const [FilterThread, setFilterThread] = useState<any>();
     const [IsLogin, setIsLogin] = useState<any>('not_login')
     const [reply, setReply] = useState('')
+    const [isPosting, setIsPosting] = useState(false)
     const hasTrackedThreadView = useRef(false);
 
     const params = useParams();
@@ -64,7 +66,7 @@ const Forum_details = () => {
             alert('You must be logged in to post a Comment.')
             return
         }
-        else if (!reply) {
+        else if (!reply.trim()) {
             alert('please write your reply')
         }
         else {
@@ -79,7 +81,9 @@ const Forum_details = () => {
                 isShow: true,
                 thread_id: Idnumber
             }
-            const postcomment = await postthreadComment(obj)
+            setIsPosting(true);
+            const postcomment = await postthreadComment(obj).catch(() => null);
+            setIsPosting(false);
             if (postcomment?.success) {
                 setReply("");
                 fetchthreadbyId();
@@ -96,8 +100,9 @@ const Forum_details = () => {
                 !isLoading ?
                     <Grid container className={styles.forums_details_main}>
                         <Grid item xs={12} className={styles.details_box}>
+                            <Link href="/forum" className={styles.back_link}>All forums</Link>
                             <Box className={styles.user_detail_box}>
-                                <Typography className={styles.title}>{FilterThread?.title}</Typography>
+                                <Typography component="h1" className={styles.title}>{FilterThread?.title}</Typography>
                                 <Box className={styles.logo_grid}>
                                     <Box
                                         className={styles.logo}>
@@ -106,7 +111,7 @@ const Forum_details = () => {
                                     <Box className={styles.user_details_box}>
                                         <Box>
                                             <Typography className={styles.username}>{FilterThread?.user_name}</Typography>
-                                            <Typography className={styles.post_join}>1 post <span style={{ marginRight: '4', marginLeft: '4' }}>·</span> Joined {FilterThread?.createdAt?.slice(0, 10)}</Typography>
+                                            <Typography className={styles.post_join}>Posted {FilterThread?.createdAt?.slice(0, 10)}</Typography>
                                         </Box>
                                     </Box>
                                     <Typography className={styles.days_ago}>{timeAgo(FilterThread?.createdAt)}</Typography>
@@ -115,6 +120,7 @@ const Forum_details = () => {
                                     <Typography className={styles.shortdesc}>{FilterThread?.description}</Typography>
                                 </Box>
                             </Box>
+                            <Typography component="h2" className={styles.section_heading}>Replies ({FilterThread?.Comments?.length || 0})</Typography>
                             {
                                 FilterThread?.Comments?.map((e: any, i: any) => {
                                     return (
@@ -131,7 +137,7 @@ const Forum_details = () => {
                                                 <Box className={styles.user_details_box}>
                                                     <Box>
                                                         <Typography className={styles.username}>{e?.user_name}</Typography>
-                                                        <Typography className={styles.post_join}>Joined {e?.createdAt?.slice(0, 10)}</Typography>
+                                                        <Typography className={styles.post_join}>Posted {e?.createdAt?.slice(0, 10)}</Typography>
                                                     </Box>
                                                 </Box>
                                                 <Typography className={styles.days_ago}>{timeAgo(e?.createdAt)}</Typography>
@@ -150,9 +156,10 @@ const Forum_details = () => {
                                 </Box>
                             )}
                             <Box className={styles.comment_box}>
-                                <textarea name="" id="" value={reply} className={styles.textarea} onChange={(e) => setReply(e.target.value)} placeholder="Write your reply..."></textarea>
+                                <label htmlFor="forum-reply" className={styles.reply_label}>Join the conversation</label>
+                                <textarea id="forum-reply" value={reply} className={styles.textarea} onChange={(e) => setReply(e.target.value)} placeholder="Write your reply..."></textarea>
                             </Box>
-                            <Button className={styles.postcmnt_btn} onClick={PostReply}>Post Reply</Button>
+                            <Button className={styles.postcmnt_btn} disabled={isPosting || !reply.trim()} onClick={PostReply}>{isPosting ? "Posting…" : "Post reply"}</Button>
                         </Grid>
                         {/* ADD Grid */}
                         <Grid item xs={12} className={styles.side_grid} sx={{ display: isMobile ? 'none' : '' }}>

@@ -1,0 +1,247 @@
+@mixin management  {
+    .forum_table_page  {
+        width: 100%;
+        min-height: 100vh;
+        background: #f5f7fa;
+        color: #17334b;
+    }
+    .forum_table_container  {
+        width: 100%;
+        max-width: 1280px;
+        margin: auto;
+        padding: 32px;
+        box-sizing: border-box;
+    }
+    .forum_table_header  {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin: 24px 0;
+    }
+    .forum_table_heading  {
+        font-size: 1.6rem;
+        font-family: 'LatoBold', sans-serif;
+        margin: 0;
+        color: #17334b;
+    }
+    .forum_primary_btn  {
+        background: #1467a5;
+        color: #fff;
+        border: 1px solid #1467a5;
+        border-radius: 8px;
+        padding: 12px 18px;
+        font: inherit;
+        font-size: .875rem;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        &:hover  {
+            background: #0e5185;
+        }
+    }
+    .forum_table_toolbar  {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 18px;
+        margin-bottom: 16px;
+        background: #fff;
+        border: 1px solid #dce4ec;
+        border-radius: 10px;
+    }
+    .forum_filter_badges  {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+    .forum_filter_btn, .forum_filter_label  {
+        font: inherit;
+        font-size: .8125rem;
+        padding: 8px 10px;
+        border: 1px solid #d8e3ed;
+        border-radius: 6px;
+        background: #f3f7fb;
+        color: #315c7d;
+        overflow-wrap: anywhere;
+    }
+    .forum_filter_btn  {
+        cursor: pointer;
+        &:hover  {
+            background: #e4eff8;
+        }
+    }
+    .forum_search_input  {
+        box-sizing: border-box;
+        width: 320px;
+        max-width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 1px solid #ccd8e3;
+        border-radius: 7px;
+        background: #f9fbfd;
+        font: inherit;
+        font-size: .875rem;
+        color: #17334b;
+    }
+    .forum_table_toolbar .input_box  {
+        box-sizing: border-box;
+        display: flex;
+        max-width: 100%;
+        width: 340px;
+        min-height: 44px;
+        border: 1px solid #ccd8e3;
+        border-radius: 7px;
+        overflow: hidden;
+        background: #f9fbfd;
+    }
+    .forum_table_toolbar .input  {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        border: 0;
+        background: transparent;
+        padding: 10px 12px !important;
+        font-size: .875rem;
+        color: #17334b;
+        outline: none;
+    }
+    .forum_table_toolbar .btn  {
+        border: 0;
+        background: #edf4fa;
+        color: #315c7d;
+        padding: 8px 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+    }
+    .forum_table_toolbar .icon  {
+        font-size: 20px;
+    }
+    .drop_downBox  {
+        display: flex;
+        max-width: 100%;
+    }
+    .selected  {
+        box-sizing: border-box;
+        width: 260px;
+        max-width: 100%;
+        min-height: 44px;
+        border: 1px solid #ccd8e3;
+        border-radius: 7px;
+        padding: 10px 12px;
+        background: #f9fbfd;
+        color: #17334b;
+        font-size: .875rem;
+    }
+    .options  {
+        color: #17334b;
+        background: #fff;
+    }
+    .forum_table_wrapper  {
+        background: #fff;
+        border: 1px solid #dce4ec;
+        border-radius: 10px;
+        overflow-x: auto;
+        box-shadow: 0 2px 4px #17334b04;
+    }
+    .forum_table  {
+        width: 100%;
+        min-width: 740px;
+        border-collapse: collapse;
+        text-align: left;
+        th  {
+            background: #edf2f7;
+            color: #506579;
+            padding: 16px;
+            font-size: .8125rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        td  {
+            padding: 18px 16px;
+            border-top: 1px solid #e7edf3;
+            color: #445c70;
+            font-size: .875rem;
+            line-height: 1.6;
+            vertical-align: middle;
+            max-width: 320px;
+            overflow-wrap: anywhere;
+        }
+        td:nth-child(2)  {
+            font-weight: 700;
+            color: #17334b;
+        }
+        tbody tr:hover  {
+            background: #f8fbfe;
+        }
+    }
+    .forum_action_group  {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        min-width: 150px;
+    }
+    .forum_edit_btn, .forum_delete_btn, .forum_link_btn  {
+        border: 1px solid #cfdfed;
+        border-radius: 6px;
+        padding: 7px 10px;
+        background: #f0f7fd;
+        color: #1467a5;
+        font: inherit;
+        font-size: .8125rem;
+        cursor: pointer;
+        &:hover  {
+            background: #e1effb;
+        }
+    }
+    .forum_delete_btn  {
+        color: #b13239;
+        background: #fff5f5;
+        border-color: #efd5d7;
+        &:hover  {
+            background: #fde5e7;
+        }
+    }
+    .forum_link_btn  {
+        background: #edf2f7;
+        color: #314e67;
+        border-color: #d9e2ec;
+    }
+    .forum_empty  {
+        margin: 0;
+        text-align: center;
+        padding: 48px 20px;
+        color: #627284;
+        font-size: .875rem;
+    }
+    .forum_table_page :is(button, input, select):focus-visible, .forum_table_toolbar .input_box:focus-within  {
+        outline: 2px solid #2681c3;
+        outline-offset: 3px;
+    }
+    @media(max-width: 768px)  {
+        .forum_table_container  {
+            padding: 20px 14px;
+        }
+        .forum_table_header  {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .forum_table_heading  {
+            font-size: 1.4rem;
+        }
+        .forum_table_toolbar  {
+            padding: 14px;
+            align-items: stretch;
+            flex-direction: column;
+        }
+        .forum_search_input, .forum_table_toolbar .input_box, .selected, .drop_downBox  {
+            width: 100%;
+        }
+    }
+}

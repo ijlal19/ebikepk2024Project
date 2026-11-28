@@ -1,4 +1,5 @@
 'use client';
+import ForumNavigation from '../ForumNavigation';
 import React, { useEffect, useState } from "react";
 import styles from './index.module.scss';
 import { New_header } from "../../panel-header";
@@ -98,6 +99,7 @@ const ForumSubCateg = () => {
             {
                 !isLoading ?
                     <div className={styles.forum_table_container}>
+                        <ForumNavigation count={filteredSubCategories.length} />
                         <div className={styles.forum_table_header}>
                             <p className={styles.forum_table_heading}>Forum Sub Categories</p>
                             <button className={styles.forum_primary_btn} onClick={handleAddCategory}>Add Sub Category</button>
@@ -108,7 +110,7 @@ const ForumSubCateg = () => {
                                 {selectedMainId && <span className={styles.forum_filter_label}>Main Category: {currentMainCategory?.name || `#${selectedMainId}`}</span>}
                             </div>
                             <div className={styles.drop_downBox}>
-                                <select name="company_id" value={selectedMainId} className={styles.selected} onChange={(e) => handleproductChange(e, 'company')}>
+                                <select aria-label="Main category" name="company_id" value={selectedMainId} className={styles.selected} onChange={(e) => handleproductChange(e, 'company')}>
                                     {
                                         AllCategory.map((e: any, index: any) => (
                                             <option key={index} value={e?.id} className={styles.options} style={{ fontSize: '16px' }}>

@@ -70,7 +70,7 @@ const Motorforums = () => {
             <Typography className={styles.instruction}>
                 Pakistan ki eBike community for buying advice, maintenance, range tips, charging, and upgrades.
             </Typography>
-            <Button className={styles.join_btn} disableRipple sx={{ display: Isdisplay ? "none" : "flex" }}>
+            <Button className={styles.join_btn} onClick={() => document.getElementById("general_login_btn")?.click()} disableRipple sx={{ display: Isdisplay ? "none" : "flex" }}>
                 <PermIdentityOutlinedIcon sx={{ fontSize: '18px' }} />
                 Join ebike Forum
             </Button>
@@ -206,15 +206,15 @@ const Topforums = () => {
                         const commentsCount = Array.isArray(e?.Comments) ? e.Comments.length : 0;
                         const viewsCount = getCurrentForumViews(e);
                         return (<Box key={e?.id || i}>
-                            <Typography className={styles.top_forums_title}>{e?.title}</Typography>
-                            <Typography className={styles.top_forums_analys}>
+                            <Typography component="a" href={`/threads/${String(e?.title || "discussion").toLowerCase().replace(/[^a-z0-9]+/g, "-")}/${e?.id}`} className={styles.top_forums_title}>{e?.title}</Typography>
+                            <Box className={styles.top_forums_analys}>
                                 <Typography className={styles.comments_}>
                                     <CommentIcon sx={{ fontSize: '14px', color: '#191500', display: 'inline-block', alignItems: 'center' }} /> {commentsCount}
                                 </Typography>
                                 <Typography className={styles.view_box}>
                                     <VisibilityIcon sx={{ fontSize: '14px', color: '#191500', display: 'inline-block', alignItems: 'center' }} /> {viewsCount}
                                 </Typography>
-                            </Typography>
+                            </Box>
                         </Box>
                         )
                     })

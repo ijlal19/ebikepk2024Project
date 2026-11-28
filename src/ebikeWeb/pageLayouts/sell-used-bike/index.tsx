@@ -141,6 +141,7 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
     const [videoUrl, setVideoUrl] = useState('');
     const [sellerName, setSellerName] = useState('');
     const [mobile, setMobile] = useState('');
+    const [submissionToken, setSubmissionToken] = useState('');
     const [isAggreed, setIsAggreed] = useState(false)
     const [msg, setMsg] = useState('')
     const [customer, setCustomer] = useState<any>('not_login')
@@ -288,6 +289,12 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
             return
         }
 
+        if (publicSubmission && !submissionToken.trim()) {
+            setMsg('Please enter your publishing token.');
+            document.getElementById('submission-token')?.focus();
+            return;
+        }
+
         if (!title || title.length < 2) {
             alert("Please add title")
             return
@@ -370,7 +377,8 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
             setIsLoading(true);
             setMsg('');
             try {
-                const bike = await publishPublicAd(obj);
+                const bike = await publishPublicAd({ ...obj, key: submissionToken.trim() });
+                setSubmissionToken('');
                 setPublishedLinks(getPublicAdLinks(bike, window.location.origin));
                 window.scrollTo(0, 0);
             } catch (error) {
@@ -506,6 +514,25 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                 <div className={styles.form_input_div} >
                     {publicSubmission && <p>No login required. Your ad will be published immediately.</p>}
                     {msg && <p role="alert">{msg}</p>}
+                    {publicSubmission && (
+                        <>
+                            <Typography>
+                                <label htmlFor="submission-token" className={styles.title_label}>Publishing token*</label>
+                            </Typography>
+                            <Typography className={styles.input_parent}>
+                                <input
+                                    required
+                                    type="password"
+                                    id="submission-token"
+                                    autoComplete="off"
+                                    className={styles.title_input}
+                                    placeholder="Enter your publishing token"
+                                    value={submissionToken}
+                                    onChange={(e) => setSubmissionToken(e.target.value)}
+                                />
+                            </Typography>
+                        </>
+                    )}
                     <Typography>
                         <label htmlFor="title" className={styles.title_label}>Title*</label>
                     </Typography>

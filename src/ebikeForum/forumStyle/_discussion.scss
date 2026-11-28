@@ -1,0 +1,131 @@
+@mixin rows  {
+    .forums_box  {
+        box-sizing: border-box;
+        padding: 22px 18px;
+        margin: 0 0 10px;
+        background: #fff;
+        border: 1px solid #dce4ec;
+        border-radius: 10px;
+        transition: border-color .18s;
+        &:hover  {
+            border-color: #9bbbd5;
+        }
+        .logo_grid  {
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+        }
+        .logo  {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: #eaf3fb;
+            color: #1767a1;
+        }
+        .comment_icon  {
+            font-size: 21px;
+        }
+        .card_main  {
+            min-width: 0;
+        }
+        .card_details  {
+            padding: 0 16px 0 12px;
+        }
+        .card_title  {
+            color: #172f44;
+            font-size: 1rem;
+            line-height: 1.45;
+            font-family: 'LatoBold', sans-serif;
+            text-decoration: none;
+            overflow-wrap: anywhere;
+            display: inline-block;
+            &:hover  {
+                color: #1266a5;
+                text-decoration: underline;
+            }
+            &:focus-visible  {
+                outline: 2px solid #1266a5;
+                outline-offset: 4px;
+            }
+        }
+        .card_desc  {
+            color: #627284;
+            font-size: .875rem;
+            line-height: 1.6;
+            margin-top: 6px;
+            overflow-wrap: anywhere;
+        }
+        .card_analys  {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 8px;
+        }
+        .view_box  {
+            margin: 0;
+        }
+        .view_box_inner  {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #4b6479;
+            font-size: .8125rem;
+        }
+        .analys_icon  {
+            font-size: 17px;
+        }
+        .timeago  {
+            color: #708091;
+            font-size: .8125rem;
+        }
+    }
+    .empty_state  {
+        background: #fff;
+        border: 1px dashed #bfccd7;
+        padding: 40px 20px;
+        text-align: center;
+        border-radius: 10px;
+    }
+    .empty_title  {
+        color: #17334b;
+        font-size: 1.125rem;
+        font-family: 'LatoBold', sans-serif;
+    }
+    .empty_desc  {
+        color: #627284;
+        font-size: .875rem;
+        margin-top: 8px;
+    }
+    @media(max-width: 900px)  {
+        .forums_box  {
+            padding: 18px 14px;
+            .card_details  {
+                padding-right: 0;
+            }
+            .card_analys  {
+                flex-direction: row;
+                justify-content: flex-start;
+                align-items: center;
+                gap: 16px;
+                margin: 12px 0 0 12px;
+            }
+        }
+    }
+}
+@mixin loader  {
+    .load_main  {
+        min-height: 50vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .load_div  {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+}
