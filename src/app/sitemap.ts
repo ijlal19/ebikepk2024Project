@@ -1,3 +1,4 @@
+import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import type { MetadataRoute } from "next";
 import Gconfig from "globalconfig";
 import { BrandArr, CityArr, YearArr } from "@/ebikeWeb/constants/globalData";
@@ -30,6 +31,9 @@ type Year = {
 };
 
 type NewBike = {
+  brandId?: number | string;
+  bikeUrl?: string;
+  title?: string;
   id?: number | string;
   updatedAt?: string;
   createdAt?: string;
@@ -226,17 +230,15 @@ function buildBikeFilterRoutes(brands: Brand[], years: Year[], cities: City[]): 
 
 function buildNewBikeRoutes(bikes: NewBike[]): MetadataRoute.Sitemap {
   return bikes.flatMap((bike) => {
-    const brandName = slugify(bike?.bike_brand?.brandName);
-    const modelName = slugify(bike?.model?.modelName);
-    const bikeId = bike?.id;
+    const path = buildNewBikePath(bike);
 
-    if (!brandName || !modelName || !bikeId) {
+    if (!path) {
       return [];
     }
 
     return [
       {
-        url: `${SITE_URL}/new-bikes/${brandName}/${modelName}/${bikeId}`,
+        url: `${SITE_URL}${path}`,
         lastModified: toLastModified(bike.updatedAt || bike.createdAt),
         changeFrequency: "weekly",
         priority: 0.7
@@ -321,7 +323,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const bikeFilterRoutes = buildBikeFilterRoutes(BrandArr as Brand[], YearArr as Year[], CityArr as City[]);
 
   try {
-    const brands = (BrandArr as Brand[]).filter((brand) => brand?.brandName);
+    // Include newly added brands as well as the bundled legacy brand list.
+    const currentBrands = await fetchJson<Brand[]>('brand/get-brand').catch(() => BrandArr as Brand[]);
+    const brands = (Array.isArray(currentBrands) ? currentBrands : BrandArr as Brand[]).filter((brand) => brand?.brandName);
     const [blogs, dealers, mechanics, usedBikes, newBikeGroups] = await Promise.all([
       fetchJson<Blog[]>("blog/get-all-blog"),
       fetchJson<Dealer[]>("dealers/get-dealer"),

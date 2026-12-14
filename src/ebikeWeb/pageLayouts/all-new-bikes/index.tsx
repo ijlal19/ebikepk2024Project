@@ -1,4 +1,5 @@
 "use client";
+import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -77,7 +78,7 @@ export default function AllNewBikes({ initialBrandData = [] }: { initialBrandDat
     if (sort === 'name') filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
     return filtered;
   }, [bikes, query, sort]);
-  const bikeHref = (bike: Bike) => `/new-bikes/${slug}/${bike.bikeUrl}/${bike.id}`;
+  const bikeHref = (bike: Bike) => buildNewBikePath(bike) || '/new-bikes';
   const resetFilters = () => { setQuery(''); setSort('default'); };
 
   if (loading) return <div className={styles.loading}><Loader isLoading /></div>;

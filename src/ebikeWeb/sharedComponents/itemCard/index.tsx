@@ -1,4 +1,5 @@
 'use client'
+import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import { getFavouriteAds, GetFavouriteObject, isLoginUser, priceWithCommas, cloudinaryLoader, formatUsedBikeListTitle } from '@/genericFunctions/geneFunc';
 import { useParams, usePathname } from 'next/navigation';
 import FavoriteIcon from '@mui/icons-material/Favorite';
@@ -64,10 +65,10 @@ export default function NewUsedBikesCard(props: any) {
     function getBikeUrl(bike: any) {
 
         if (props.currentpage === 'new_bike') {
-            return `/new-bikes/${bike?.bike_brand?.brandName}/${bike?.bikeUrl}/${bike.id}`;
+            return buildNewBikePath(bike) || '/new-bikes';
         }
         else if (props.currentpage === 'trending_bike') {
-            return bike?.url;
+            return buildNewBikePath(bike) || bike?.url || '/new-bikes';
         }
         else if (props.currentpage === 'featured_bike') {
             let title = bike?.title;

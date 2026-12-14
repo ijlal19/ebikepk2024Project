@@ -1,3 +1,4 @@
+import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import * as React from 'react';
 import type { Metadata } from 'next';
 import AllNewBikeComp from "@/ebikeWeb/pageLayouts/all-new-bikes/index";
@@ -193,12 +194,12 @@ function buildBrandJsonLd(data: BrandBike[], slug: string) {
         itemListElement: data.slice(0, 24).map((bike, index) => ({
           "@type": "ListItem",
           position: index + 1,
-          url: `${SITE_URL}/new-bikes/${slug}/${bike?.bikeUrl}/${bike?.id}`,
+          url: `${SITE_URL}${buildNewBikePath(bike) || '/new-bikes'}`,
           name: bike?.title || `${seo.brandName} Bike`,
           item: {
             "@type": "Product",
             name: bike?.title || `${seo.brandName} Bike`,
-            url: `${SITE_URL}/new-bikes/${slug}/${bike?.bikeUrl}/${bike?.id}`,
+            url: `${SITE_URL}${buildNewBikePath(bike) || '/new-bikes'}`,
             image: seo.image,
             brand: seo.brandName,
             offers: {
@@ -206,7 +207,7 @@ function buildBrandJsonLd(data: BrandBike[], slug: string) {
               priceCurrency: "PKR",
               ...(Number.isFinite(Number(bike?.price)) ? { price: Number(bike?.price) } : {}),
               availability: "https://schema.org/InStock",
-              url: `${SITE_URL}/new-bikes/${slug}/${bike?.bikeUrl}/${bike?.id}`
+              url: `${SITE_URL}${buildNewBikePath(bike) || '/new-bikes'}`
             }
           }
         }))

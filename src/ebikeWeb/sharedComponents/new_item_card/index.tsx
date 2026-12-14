@@ -1,3 +1,4 @@
+import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import React from 'react';
 import styles from './index.module.scss';
 import watermarkStyles from '@/ebikeWeb/sharedComponents/used-bike-watermark.module.scss';
@@ -52,13 +53,7 @@ const NewMoreBlogCard = ({ props }: any) => {
 }
 
 const NewBikeCard = ({ props }: any) => {
-    const GetHref = (data: any) => {
-        let GetId = data?.url?.split('/').pop() || data?.id
-        let GetBrand = data?.url?.split('/')[2] || data?.bike_brand?.brandName
-        let title = data.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        return `/new-bikes/${GetBrand}/${urlTitle}/${GetId}`
-    }
+    const GetHref = (data: any) => buildNewBikePath(data) || '/new-bikes';
     return (
         <div className={styles.main}>
             <div className={styles.container}>
