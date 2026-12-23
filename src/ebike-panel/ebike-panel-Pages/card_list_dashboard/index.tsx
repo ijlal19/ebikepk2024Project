@@ -1,4 +1,5 @@
 'use client'
+import MarketplacePanel from "@/ebike-panel/ebike-panel-sharedComponent/used-bike-marketplace";
 import { AllBrands_Card, AllCities_Card, AllPages_Card, Blog_Card, Dealer_Card, Mechanic_Card, New_bike_card, ProductList_Card, Used_bike_card, Electric_Bike_Card, ShopBrand, ForuAllMainCateg, ThreadList_Card, ThreadComments_Card, BikeVideos_Card, Author_Card } from "@/ebike-panel/ebike-panel-sharedComponent/all-panel-cards"
 import { AddNewBikeForm, AddBlogForm, AddNewElectricBikeForm, AddPageForm, AddProductForm, AddBrandForm, AddCategoryForm, AddVideoForm, AddAuthorForm } from "@/ebike-panel/ebike-panel-sharedComponent/Add-new-forms";
 import { checkAuthAndRedirect } from "@/ebike-panel/ebike-panel-Function/globalfunction";
@@ -21,6 +22,7 @@ const Dashboard_page = () => {
     }, [])
 
     const SetComponent = (route: any) => {
+        if(route === "used-bike-marketplace")return <MarketplacePanel />;
         if (route == "view-classified-ads") {
             return <Used_bike_card />
         }

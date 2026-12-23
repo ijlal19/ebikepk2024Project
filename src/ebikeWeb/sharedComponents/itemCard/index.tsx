@@ -1,4 +1,7 @@
 'use client'
+import {formatUsedBikeLastUpdate} from '@/ebikeWeb/utils/usedBikeDate';
+import { powerTypeLabel } from '@/ebikeWeb/utils/usedBikeAttributes';
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import { getFavouriteAds, GetFavouriteObject, isLoginUser, priceWithCommas, cloudinaryLoader, formatUsedBikeListTitle } from '@/genericFunctions/geneFunc';
 import { useParams, usePathname } from 'next/navigation';
@@ -71,15 +74,11 @@ export default function NewUsedBikesCard(props: any) {
             return buildNewBikePath(bike) || bike?.url || '/new-bikes';
         }
         else if (props.currentpage === 'featured_bike') {
-            let title = bike?.title;
-            let urlTitle = title.toLowerCase().replaceAll(' ', '-');
-            return `/used-bikes/${urlTitle}/${bike?.id}`;
+            return buildUsedBikePath(bike);
         }
 
         else if (props.currentpage === 'used_bike') {
-            let title = bike?.title;
-            let urlTitle = title.toLowerCase().replaceAll(' ', '-');
-            return `/used-bikes/${urlTitle}/${bike?.id}`;
+            return buildUsedBikePath(bike);
         }
 
         else {
@@ -121,6 +120,7 @@ export default function NewUsedBikesCard(props: any) {
     return (
         <>
                 <Card className={styles.itemCard}>
+                    {(powerTypeLabel(props.data) || props.data?.modelName) && <p style={{margin:'6px 10px',fontSize:13}}>{powerTypeLabel(props.data)}{props.data?.modelName ? ` · ${props.data.modelName}` : ''}</p>}
                     {(props.currentpage === 'featured_bike' || (props.currentpage === 'used_bike' && isFeaturedBike)) ?
                         (isFeatureTagShow ?
                             <span className={styles.featured_tag}>FEATURED</span> : "")
@@ -132,6 +132,9 @@ export default function NewUsedBikesCard(props: any) {
                                     component="img"
                                     alt={imageAlt}
                                     height="230"
+                                    loading={props.imagePriority === true ? "eager" : "lazy"}
+                                    fetchPriority={props.imagePriority === true ? "high" : "auto"}
+                                    decoding="async"
                                     image={
                                         imgUrl
                                             ? cloudinaryLoader(imgUrl, 400, "auto")
@@ -188,6 +191,7 @@ export default function NewUsedBikesCard(props: any) {
                                 {priceLabel}
                             </Typography>}
 
+                        {isUsedBikeImage&&<Typography className={styles.card_location}>Last update: {formatUsedBikeLastUpdate(bike?.updatedAt)}</Typography>}
                         {props.from == "usedBikeComp" ?
 
                             <Typography className={styles.card_location}>

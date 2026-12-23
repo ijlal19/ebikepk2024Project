@@ -1,7 +1,12 @@
 'use client';
+import {RenewAd} from '@/ebikeWeb/sharedComponents/marketplaceActions';
+import { usePakistanCities } from '@/ebikeWeb/utils/usePakistanCities';
+import UsedBikeAttributesFields from '@/ebikeWeb/sharedComponents/usedBikeAttributes/fields';
+import { readUsedBikeAttributes, serializeUsedBikeAttributes } from '@/ebikeWeb/utils/usedBikeAttributes';
+import { confirmUsedBikePrice } from '@/ebikeWeb/utils/usedBikePrice';
 import { getnewBikedetailsData, getSingleblogDetail, UpdateBlogById, UpdateNewBikeById, getSinglebikesDetail, UpdateUsedBikeById, getPageById, UpdatePageById, getBrandFromId, UpdateBrandById, getbrandData, getShopMainCategory, GetProductCompany, getProduct, GetSubCategByMainCateg, UpdateProductDetailById, getSessionData, getAuthorById, UpdateAuthorById, getAllAuthors } from '@/ebike-panel/ebike-panel-Function/globalfunction';
 import ArrowBackIosIcon from '@mui/icons-material/ArrowBackIos';
-import { BrandArr } from '@/ebikeWeb/constants/globalData';
+import { BrandArr, CityArr, YearArr } from '@/ebikeWeb/constants/globalData';
 import { cloudinaryLoader, numericOnly, uplaodImageFunc } from '@/genericFunctions/geneFunc';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import FloaraTextarea from '../floaraEditiorTextarea';
@@ -248,6 +253,7 @@ const DashboardField = ({
 //////////////////////////////////////////////// EDIT USED BIKE
 const EditUsedBikeForm = () => {
 
+    const cities = usePakistanCities();
     const [imageFiles, setImageFiles] = useState<File[]>([]);
     const [imageArr, setImageArr] = useState([])
     const [newtitle, setTitle] = useState('');
@@ -257,8 +263,10 @@ const EditUsedBikeForm = () => {
     const [newsellerName, setSellerName] = useState('');
     const [mobile, setMobile] = useState('');
     const [tag, setTag] = useState('');
-    const [isLoading, setIsLoading] = useState(false)
+    const [isLoading, setIsLoading] = useState(true)
+    const [loadError, setLoadError] = useState('')
     const [bikeData, setBikeData] = useState<any>();
+    const [attributes, setAttributes] = useState<Record<string,any>>(() => readUsedBikeAttributes());
 
     const { slug, slug1 } = useParams();
     const searchParams = useSearchParams();
@@ -272,10 +280,11 @@ const EditUsedBikeForm = () => {
 
     const fetchUsedBikeById = async (id: any) => {
         setIsLoading(true)
+        setLoadError('');
+        try {
         const getData = await getSinglebikesDetail(id);
         if (getData && getData.add) {
             const bike = getData?.add;
-            console.log("data", bike)
             setTitle(bike.title)
             setDescription(bike.description)
             setPrice(bike.price)
@@ -284,13 +293,16 @@ const EditUsedBikeForm = () => {
             setSellerName(bike.sellerName)
             setTag(bike.tag || '')
             setBikeData(bike);
+            setAttributes(readUsedBikeAttributes(bike));
             setImageArr(bike?.images || []);
             setIsLoading(false)
             return
         }
         else {
-            alert("Internet issue!")
+            setLoadError('Unable to load this ad. Please retry.')
         }
+        } catch { setLoadError('Unable to load this ad. Please retry.'); }
+        finally { setIsLoading(false); }
     };
 
     const handleChange = (field: any, value: any) => {
@@ -392,6 +404,12 @@ const EditUsedBikeForm = () => {
         //     return
         // }
 
+        let optionalDetails: Record<string,any>;
+        try { optionalDetails = serializeUsedBikeAttributes(attributes); }
+        catch(error) { alert(error instanceof Error ? error.message : 'Please check bike details.'); return; }
+        const confirmedPrice = confirmUsedBikePrice(newprice);
+        if (!confirmedPrice) return;
+
         let _phone = mobile
         while (_phone.charAt(0) === '0') {
             _phone = _phone.substring(1);
@@ -399,14 +417,15 @@ const EditUsedBikeForm = () => {
         const obj = {
             title: newtitle,
             description: newdescription,
-            price: newprice,
+            ...confirmedPrice,
             videoUrl: newvideoUrl,
             sellerName: newsellerName,
             mobileNumber: mobile,
             tag,
             images: imageArr,
             brandId: bikeData.brandId,
-            cc: bikeData.cc,
+            ...optionalDetails,
+            cc: attributes.powerType === 'electric' ? null : bikeData.cc || null,
             cityId: bikeData.cityId,
             requestedForFeatured: bikeData?.requestedForFeatured,
             yearId: bikeData.yearId,
@@ -419,14 +438,14 @@ const EditUsedBikeForm = () => {
             router.push(`/ebike-panel/dashboard/view-classified-ads?page=${pageFromUrl}`)
         }
         else {
-            alert('Something is Wrong!')
+            alert(res?.message || 'Unable to update the ad.')
         }
     };
 
     return (
         <div className={styles.main_blog_box}>
             {
-                !isLoading ?
+                !isLoading && bikeData ?
                     <form onSubmit={handleSubmit} className={styles.main}>
                         <DashboardFormHeader
                             eyebrow="Marketplace Editor"
@@ -459,6 +478,30 @@ const EditUsedBikeForm = () => {
                                             placeholder="electric,bike,karachi"
                                         />
                                     </DashboardField>
+                                </DashboardSection>
+
+                                <DashboardSection title="Bike attributes" hint="Backfill only verified details. Unknown fields may be left blank; existing URLs stay unchanged.">
+                                    <div className={styles.inlineGrid}>
+                                      <DashboardField label="Brand" htmlFor="edit-used-brand">
+                                        <select id="edit-used-brand" className={styles.input} value={bikeData?.brandId || ''} onChange={e=>{setBikeData({...bikeData,brandId:e.target.value});if(String(e.target.value)!==String(bikeData?.brandId))setAttributes({...attributes,modelName:'',modelId:''});}}>
+                                          <option value="">Not provided</option>{BrandArr.map(b=><option key={b.id} value={b.id}>{b.brandName}</option>)}
+                                          {bikeData?.brandId && !BrandArr.some(b=>String(b.id)===String(bikeData.brandId)) && <option value={bikeData.brandId}>Current brand #{bikeData.brandId}</option>}
+                                        </select>
+                                      </DashboardField>
+                                      <DashboardField label="City in Pakistan" htmlFor="edit-used-city">
+                                        <select id="edit-used-city" className={styles.input} value={bikeData?.cityId || ''} onChange={e=>{setBikeData({...bikeData,cityId:e.target.value});if(String(e.target.value)!==String(bikeData?.cityId))setAttributes({...attributes,area:''});}}>
+                                          <option value="">Not provided</option>{cities.map(c=><option key={c.id} value={c.id}>{c.city_name}</option>)}
+                                        </select>
+                                      </DashboardField>
+                                      <DashboardField label="Model year" htmlFor="edit-used-year">
+                                        <select id="edit-used-year" className={styles.input} value={bikeData?.yearId || ''} onChange={e=>setBikeData({...bikeData,yearId:e.target.value})}>
+                                          <option value="">Not provided</option>{YearArr.map(y=><option key={y.id} value={y.id}>{y.year}</option>)}
+                                        </select>
+                                      </DashboardField>
+                                      {attributes.powerType !== 'electric' && <DashboardField label="Engine CC" htmlFor="edit-used-cc"><input id="edit-used-cc" type="number" min="1" max="10000" className={styles.input} value={bikeData?.cc || ''} onChange={e=>setBikeData({...bikeData,cc:e.target.value})}/></DashboardField>}
+                                    </div>
+                                    <RenewAd admin ad={bikeData}/>
+                                    <UsedBikeAttributesFields admin value={attributes} onChange={setAttributes} brandId={bikeData?.brandId} cityId={bikeData?.cityId} />
                                 </DashboardSection>
 
                                 <DashboardSection
@@ -524,7 +567,7 @@ const EditUsedBikeForm = () => {
                             <button type="submit" className={styles.button}>Update Bike</button>
                         </div>
                     </form>
-                    :
+                    : loadError ? <div role="alert"><p>{loadError}</p><button type="button" onClick={()=>fetchUsedBikeById(id)}>Retry</button></div> :
                     <div className={styles.load_main}>
                         <div className={styles.load_div}>
                             <Loader isLoading={isLoading} />

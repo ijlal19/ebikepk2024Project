@@ -1,4 +1,6 @@
 'use client'
+import {RenewAd,SavedSearches} from '@/ebikeWeb/sharedComponents/marketplaceActions';
+import {buildUsedBikePath} from '@/ebikeWeb/utils/usedBikeUrl';
 import { useEffect, useState } from 'react'
 import styles from './index.module.scss'
 import { useRouter } from 'next/navigation'
@@ -19,7 +21,7 @@ const MyAddComponent = () => {
 
     useEffect(() => {
         let _isLoginUser = isLoginUser()
-        console.log('_isLoginUser.info', _isLoginUser.info)
+
         if(_isLoginUser?.login) {
             setCustomer(_isLoginUser.info)
             getAllMyAds(_isLoginUser.info.id)
@@ -40,7 +42,7 @@ const MyAddComponent = () => {
             setTimeout(() => {
                 window.scrollTo(0, 0)
             }, 1000);
-            console.log('res', res)
+
             return
         }
         else {
@@ -111,6 +113,8 @@ const MyAddComponent = () => {
           </div>
           </div>
             }
+            <section><h2>Ad availability</h2>{MyAdsData.map((ad:any)=><article key={ad.id}><a href={buildUsedBikePath(ad)}>{ad.title}</a><RenewAd ad={ad} onRenew={()=>getAllMyAds(customer.id)}/></article>)}</section>
+            <SavedSearches/>
             {customer !== 'not_login' && (
                 <Box className={styles.delete_account_wrapper}>
                     <Button

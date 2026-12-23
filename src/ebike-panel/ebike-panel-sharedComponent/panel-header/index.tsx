@@ -17,6 +17,10 @@ const NavOptionArray = [
                 OptionRoute: "view-classified-ads"
             },
             {
+                OptionName: "Categories / Models",
+                OptionRoute: "used-bike-marketplace"
+            },
+            {
                 OptionName: "New Bikes",
                 OptionRoute: "all-new-bikes"
             },

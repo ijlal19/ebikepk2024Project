@@ -1,5 +1,6 @@
 'use client'
 
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { sortUsedBikeAdsNewestFirst } from '@/ebikeWeb/utils/usedBikeSorting';
 import React, { useEffect, useMemo, useState } from 'react';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
@@ -191,9 +192,7 @@ export default function UrlFilteredUsedBikes({
   }
 
   function getBikeHref(val) {
-    const title = val?.title || 'used-bike';
-    const urlTitle = title.toLowerCase().replaceAll(' ', '-');
-    return `/used-bikes/${urlTitle}/${val.id}`;
+    return buildUsedBikePath(val);
   }
 
   function longCard(val, ind) {

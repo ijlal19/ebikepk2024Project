@@ -1,4 +1,6 @@
 'use client';
+import {formatUsedBikeLastUpdate} from '@/ebikeWeb/utils/usedBikeDate';
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import React, { useEffect, useState } from "react";
 import styles from './index.module.scss';
 import watermarkStyles from '@/ebikeWeb/sharedComponents/used-bike-watermark.module.scss';
@@ -39,9 +41,7 @@ const Featured_New_Card = ({ props , fetchFavouriteAds }: any) => {
     }
 
     const GetHref = (val: any) => {
-        let title = val.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        return `/used-bikes/${urlTitle}/${val.id}`
+        return buildUsedBikePath(val)
     }
 
     const AddFavourite = async (id: any) => {
@@ -125,6 +125,7 @@ const Featured_New_Card = ({ props , fetchFavouriteAds }: any) => {
                 <div className={styles.content}>
                     <p className={styles.title}>{add3Dots(props?.title, isMobile ? 12 : 30)}</p>
                     <p className={styles.price}><span className={styles.name}>{formatUsedBikePrice(props?.price)}</span></p>
+                    <p className={styles.lastUpdate}>Last update: {formatUsedBikeLastUpdate(props?.updatedAt)}</p>
                     <Link href={GetHref(props)} className={styles.linkbtn}>
                         View Detail
                     </Link>
@@ -151,9 +152,7 @@ const FavouriteAds = ({ props }: any) => {
     }
 
     const GetHref = (val: any) => {
-        let title = val.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        return `/used-bikes/${urlTitle}/${val.id}`
+        return buildUsedBikePath(val)
     }
 
     // const AddFavourite = async (id: any) => {
@@ -234,6 +233,7 @@ const FavouriteAds = ({ props }: any) => {
                 <div className={styles.content}>
                     <p className={styles.title}>{add3Dots(props?.title, isMobile ? 12 : 30)}</p>
                     <p className={styles.price}><span className={styles.name}>{formatUsedBikePrice(props?.price)}</span></p>
+                    <p className={styles.lastUpdate}>Last update: {formatUsedBikeLastUpdate(props?.updatedAt)}</p>
                     <Link href={GetHref(props)} className={styles.linkbtn}>
                         View Detail
                     </Link>

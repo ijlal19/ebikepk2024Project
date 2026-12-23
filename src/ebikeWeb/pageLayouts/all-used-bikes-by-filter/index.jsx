@@ -1,4 +1,6 @@
 'use client'
+import { legacyUsedBikeFilters } from '@/ebikeWeb/utils/usedBikeFilters';
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { sortUsedBikeAdsNewestFirst } from '@/ebikeWeb/utils/usedBikeSorting';
 import { getBikesBySpecificFilter, getBrandFromId, getCityFromId, getCustomBikeAd, getFavouriteBikeById } from "@/ebikeWeb/functions/globalFuntions";
 import { cloudinaryLoader, formatUsedBikeListTitle, getFavouriteAds, GetFavouriteObject, isLoginUser, priceWithCommas } from '@/genericFunctions/geneFunc';
@@ -61,6 +63,7 @@ const AllUsedBikeByFilter = ({
     const isTabView = useMediaQuery('(max-width:910px)');
     const isMobile = useMediaQuery('(max-width:991px)');
     const [showfilter, setshowfilter] = useState(false);
+    const [draftFilters, setDraftFilters] = useState(null);
     const [IsLogin, setIsLogin] = useState('not_login');
     const [SearchValue, setSearchValue] = useState('');
     const [allBikesArr, setAllBikesArr] = useState(normalizeUsedBikeAds(_allUsedBike?.data));
@@ -346,9 +349,7 @@ const AllUsedBikeByFilter = ({
         const viewsCount = val?.views_count ?? 0
         
         const GetHref = () => {
-            let title = val.title
-            let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-            return `/used-bikes/${urlTitle}/${val.id}`
+            return buildUsedBikePath(val)
         }
 
         return (
@@ -455,9 +456,7 @@ const AllUsedBikeByFilter = ({
             const cityName = city && city?.length > 0 ? city[0].city_name : ''
             const viewsCount = val?.views_count ?? 0
             const GetHref = () => {
-                let title = val.title
-                let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-                return `/used-bikes/${urlTitle}/${val.id}`
+                return buildUsedBikePath(val)
             }
             return (
                 <>
@@ -657,6 +656,8 @@ const AllUsedBikeByFilter = ({
 
         return (
             <Filters
+                initialFilters={draftFilters || legacyUsedBikeFilters(params)}
+                updateSelectedFilters={setDraftFilters}
                 setLoader={setIsLoading}
                 updateData={setAllBikesArr}
                 fetchBikeInfo={fetchBikeInfo}

@@ -1,4 +1,8 @@
 "use client"
+import { usePakistanCities } from '@/ebikeWeb/utils/usePakistanCities';
+import UsedBikeAttributesFields from '@/ebikeWeb/sharedComponents/usedBikeAttributes/fields';
+import { readUsedBikeAttributes, serializeUsedBikeAttributes } from '@/ebikeWeb/utils/usedBikeAttributes';
+import { confirmUsedBikePrice } from '@/ebikeWeb/utils/usedBikePrice';
 import React, { useState, useEffect, useRef } from "react"
 import styles from './index.module.scss'
 import { BrandArr, CityArr, YearArr, CcArr } from '@/ebikeWeb/constants/globalData'
@@ -125,6 +129,7 @@ const SearchableDropdown = ({ id, value, placeholder = "Search", options, onChan
 
 const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean }) => {
 
+    const cityOptions = usePakistanCities();
     const [isLoading, setIsLoading] = useState(false)
     const [publishedLinks, setPublishedLinks] = useState<ReturnType<typeof getPublicAdLinks> | null>(null)
     const submitInProgress = useRef(false)
@@ -132,6 +137,7 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
     const [city, setCity] = useState('');
     const [modelYear, setModelYear] = useState('');
     const [cc, setCc] = useState('');
+    const [attributes, setAttributes] = useState<Record<string,any>>(() => readUsedBikeAttributes());
     const [brand, setBrand] = useState('');
     const [title, setTitle] = useState('');
     const [metaTitle, setMetaTitle] = useState('');
@@ -256,12 +262,14 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
     const handleChange = (field: any, value: any) => {
         if (field === 'city') {
             setCity(value);
+            if (String(value) !== String(city)) setAttributes(prev => ({...prev, area:''}));
         } else if (field === 'modelYear') {
             setModelYear(value);
         } else if (field === 'cc') {
             setCc(value);
         } else if (field === 'brand') {
             setBrand(value);
+            if (String(value) !== String(brand)) setAttributes(prev => ({...prev, modelName:'',modelId:''}));
         } else if (field === 'title') {
             setTitle(value);
         } else if (field === 'metaTitle') {
@@ -316,10 +324,6 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
             alert("Please select model Year")
             return
         }
-        else if (!cc) {
-            alert("Please select CC")
-            return
-        }
         else if (!brand) {
             alert("Please select brand")
             return
@@ -345,6 +349,12 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
             return
         }
 
+        let optionalDetails: Record<string,any>;
+        try { optionalDetails = serializeUsedBikeAttributes(attributes); }
+        catch(error) { alert(error instanceof Error ? error.message : 'Please check bike details.'); return; }
+        const confirmedPrice = confirmUsedBikePrice(price);
+        if (!confirmedPrice) return;
+
         let _phone = mobile
         while (_phone.charAt(0) === '0') {
             _phone = _phone.substring(1);
@@ -355,7 +365,7 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
             "cityId": city,
             "description": description,
             "mobileNumber": parseInt(_phone),
-            "price": parseInt(price),
+            ...confirmedPrice,
             "sellerName": sellerName,
             "title": title,
             "meta_title": metaTitle,
@@ -364,7 +374,8 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
             "yearId": modelYear,
             "images": imageArr,
             "videoUrl": videoUrl,
-            "cc": cc,
+            ...optionalDetails,
+            "cc": attributes.powerType === 'electric' ? null : cc || null,
             "requestedForFeatured": false
         }
 
@@ -405,6 +416,7 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                     setCity("");
                     setModelYear("");
                     setCc("");
+                    setAttributes(readUsedBikeAttributes());
                     setBrand("");
                     setTitle("");
                     setMetaTitle("");
@@ -418,7 +430,7 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
            
         }
         else {
-            alert('Some thing went wrong')
+            alert(res?.message || res?.error || 'Unable to submit the ad.')
         }
         setIsLoading(false)
         setTimeout(() => {
@@ -499,7 +511,7 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
     return (
         <div className={styles.usedbike_form_main}>
             <div className={styles.form_container}>
-                <Typography className={styles.form_heading}>{publicSubmission ? 'Post a Bike Ad' : 'Sell Your Bike'}</Typography>
+                <Typography component="h1" className={styles.form_heading}>{publicSubmission ? 'Post a Bike Ad' : 'Sell Your Bike'}</Typography>
                 {publishedLinks ? (
                     <div className={styles.form_input_div}>
                         <p role="status">Ad published successfully and approved.</p>
@@ -516,10 +528,10 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                     {msg && <p role="alert">{msg}</p>}
                     {publicSubmission && (
                         <>
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="submission-token" className={styles.title_label}>Publishing token*</label>
                             </Typography>
-                            <Typography className={styles.input_parent}>
+                            <Typography component="div" className={styles.input_parent}>
                                 <input
                                     required
                                     type="password"
@@ -533,31 +545,31 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                             </Typography>
                         </>
                     )}
-                    <Typography>
+                    <Typography component="div">
                         <label htmlFor="title" className={styles.title_label}>Title*</label>
                     </Typography>
 
-                    <Typography className={styles.input_parent}>
+                    <Typography component="div" className={styles.input_parent}>
                         <input required type="text" id="title" className={styles.title_input} placeholder="Title"
                             onChange={(e) => handleChange('title', e.target.value)} />
                     </Typography>
 
                     {adminToken && (
                         <>
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="metaTitle" className={styles.title_label}>Meta Title</label>
                             </Typography>
 
-                            <Typography className={styles.input_parent}>
+                            <Typography component="div" className={styles.input_parent}>
                                 <input type="text" id="metaTitle" className={styles.title_input} placeholder="Honda CD 70 for Sale in Lahore - Best Price"
                                     onChange={(e) => handleChange('metaTitle', e.target.value)} />
                             </Typography>
 
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="tag" className={styles.title_label}>Tags</label>
                             </Typography>
 
-                            <Typography className={styles.input_parent}>
+                            <Typography component="div" className={styles.input_parent}>
                                 <textarea id="tag" className={styles.description_area} placeholder="electric,bike,karachi"
                                     value={tag}
                                     onChange={(e) => handleChange('tag', e.target.value)} />
@@ -565,14 +577,14 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                         </>
                     )}
 
-                    <Typography>
+                    <Typography component="div">
                         <label htmlFor="desc" className={styles.description_label}>Description*</label>
                     </Typography>
 
-                    <Typography className={styles.desc_parent}>
+                    <Typography component="div" className={styles.desc_parent}>
                         <TextareaAutosize id="desc" className={styles.description_area} placeholder="Add a Description" required onChange={(e) => handleChange('description', e.target.value)} />
                     </Typography>
-                    {/* <Typography>
+                    {/* <Typography component="div">
                         <label htmlFor="desc" className={styles.description_label}>Description*</label>
                     </Typography> */}
                     {imageArr.length < 4 ?
@@ -589,13 +601,14 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                         ))}
                     </div>
 
+                    <UsedBikeAttributesFields value={attributes} onChange={setAttributes} brandId={brand} cityId={city} />
                     <div className={styles.dropdown_div}>
 
                         <div className={styles.dropdown_main}>
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="city" className={styles.description_label}>City*</label>
                             </Typography>
-                            <Typography>
+                            <Typography component="div">
                                 <SearchableDropdown
                                     id="city"
                                     value={city}
@@ -607,10 +620,10 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                         </div>
 
                         <div className={styles.dropdown_main}>
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="model" className={styles.description_label}>Model Year*</label>
                             </Typography>
-                            <Typography>
+                            <Typography component="div">
                                 <select name="" id="model" className={styles.section_main}
                                     onChange={(e) => handleChange('modelYear', e.target.value)}>
                                     <option value="" disabled selected hidden></option>
@@ -625,11 +638,11 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                             </Typography>
                         </div>
 
-                        <div className={styles.dropdown_main}>
-                            <Typography>
-                                <label htmlFor="cc" className={styles.description_label}>CC*</label>
+                        {attributes.powerType !== 'electric' && <div className={styles.dropdown_main}>
+                            <Typography component="div">
+                                <label htmlFor="cc" className={styles.description_label}>Engine CC (optional)</label>
                             </Typography>
-                            <Typography>
+                            <Typography component="div">
                                 <SearchableDropdown
                                     id="cc"
                                     value={cc}
@@ -638,16 +651,16 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                                     onChange={(value) => handleChange('cc', value)}
                                 />
                             </Typography>
-                        </div>
+                        </div>}
                     </div>
 
                     <div className={styles.dropdown_div2}>
 
                         <div className={styles.dropdown_main2}>
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="brand" className={styles.description_label}>Brand*</label>
                             </Typography>
-                            <Typography>
+                            <Typography component="div">
                                 <SearchableDropdown
                                     id="brand"
                                     value={brand}
@@ -659,43 +672,43 @@ const SellUsedBike = ({ publicSubmission = false }: { publicSubmission?: boolean
                         </div>
 
                         <div className={styles.dropdown_main2}>
-                            <Typography>
+                            <Typography component="div">
                                 <label htmlFor="pkr" className={styles.description_label}>Price in PKR</label>
                             </Typography>
-                            <Typography>
-                                <input required name="" id="pkr" type="text" className={styles.section_input} placeholder="Price" onChange={(e) => handleChange('price', e.target.value)} />
+                            <Typography component="div">
+                                <input required name="" id="pkr" type="text" className={styles.section_input} placeholder="Full price in PKR, e.g. 150000" inputMode="numeric" onChange={(e) => handleChange('price', e.target.value)} />
                             </Typography>
                         </div>
 
                     </div>
 
-                    <Typography>
+                    <Typography component="div">
                         <label htmlFor="urlvideo" className={styles.title_label}>Video URL (Only Youtube) Optional</label>
                     </Typography>
 
-                    <Typography className={styles.input_parent}>
+                    <Typography component="div" className={styles.input_parent}>
                         <input required type="text" id="urlvideo" className={styles.title_input} placeholder="Paste your bike youtube video URL" onChange={(e) => handleChange('videoUrl', e.target.value)} />
                     </Typography>
 
-                    <Typography>
+                    <Typography component="div">
                         <label htmlFor="sellername" className={styles.title_label}>Seller Name</label>
                     </Typography>
 
-                    <Typography className={styles.input_parent}>
+                    <Typography component="div" className={styles.input_parent}>
                         <input required type="text" id="sellername" className={styles.title_input} placeholder="Name"
                             onChange={(e) => handleChange('sellerName', e.target.value)} />
                     </Typography>
 
-                    <Typography>
+                    <Typography component="div">
                         <label htmlFor="mobile" className={styles.title_label}>Seller Mobile</label>
                     </Typography>
 
-                    <Typography className={styles.input_parent}>
+                    <Typography component="div" className={styles.input_parent}>
                         <input required type="number" id="mobile" className={styles.title_input} placeholder="Mobile Number"
                             onChange={(e) => handleChange('mobile', e.target.value)} />
                     </Typography>
 
-                    <Typography className={styles.permission}><input checked={isAggreed} onChange={(e) => { setIsAggreed(e.target.checked) }} type="checkbox" /><span className={styles.permission_text}>By checking you agree to our terms & condition</span></Typography>
+                    <Typography component="div" className={styles.permission}><input checked={isAggreed} onChange={(e) => { setIsAggreed(e.target.checked) }} type="checkbox" /><span className={styles.permission_text}>By checking you agree to our terms & condition</span></Typography>
                     <button disabled={isLoading} className={styles.post_button} onClick={handelsubmit} >{isLoading ? 'Please wait...' : 'Post Now'}</button>
                 </div>
                 )}

@@ -2,6 +2,9 @@ import AllUsedBikeComp from "@/ebikeWeb/pageLayouts/all-used-bikes/index";
 
 type UsedBikesPageContentProps = {
   allUsedBike: any;
+  listingPath?: string;
+  urlSlugs?: any;
+  initialFilters?: Record<string,any>;
   jsonLd: Record<string, any>;
   listingHeading: string;
   listingSubheading: string;
@@ -16,6 +19,9 @@ type UsedBikesPageContentProps = {
 
 export default function UsedBikesPageContent({
   allUsedBike,
+  initialFilters = {},
+  urlSlugs = {},
+  listingPath = "/used-bikes",
   jsonLd,
   listingHeading,
   listingSubheading,
@@ -31,10 +37,13 @@ export default function UsedBikesPageContent({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <AllUsedBikeComp
         _allUsedBike={allUsedBike}
+        initialFilters={initialFilters}
+        urlSlugs={urlSlugs}
+        listingPath={listingPath}
         pageHeading={listingHeading}
         pageSubheading={listingSubheading}
         seoHeading={seoHeading}

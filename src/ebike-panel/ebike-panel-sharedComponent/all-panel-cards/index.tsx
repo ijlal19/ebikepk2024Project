@@ -1,4 +1,5 @@
 'use client'
+import { powerTypeLabel } from '@/ebikeWeb/utils/usedBikeAttributes';
 import ForumNavigation from '../panel-ebike-fourms/ForumNavigation';
 import { addNewCity, ChangeApprove, ChangeDealerApprove, ChangeDealerFeatured, ChangeFeatured, ChangeMechanicApprove, ChangeMechanicFeatured, DeleteBlogById, DeleteBrandCompany, DeleteBrandbyId, DeleteCitybyId, DeleteDealerbyId, DeleteMainForumCategory, DeleteMechanicbyId, DeleteNewBikeById, DeletePagebyId, DeleteProductbyId, DeleteThread, DeleteThreadComment, DeleteUsedBikeById, getAllBlog, getAllDealer, getAllMechanics, getAllNewBike, getAllPages, getCityData, getCustomBikeAd, getShopCategory, getShopMainCategory, getSessionData, GetAllMainForumCategory, GetAllSubForumCategory, GetAllThreads, GetAllThreadsComments, GetCompanyBrand, GetAllVideos, DeleteBikeVideo, AddNewVideo, getbrandData, getAllAuthors } from "@/ebike-panel/ebike-panel-Function/globalfunction";
 import { AddForumMainCategory, AddForumThread, AddForumThreadComment, AddShopBrandPopup, BasicModal, EditForumMainCategory, EditForumThread, EditForumThreadComment, EditVideo, ShopBrandPopup } from "./popup";
@@ -57,6 +58,11 @@ const Used_bike_card: any = () => {
     const [AllBikeArr, setAllBikeArr] = useState<any[]>([]);
     const [searchTerm, setSearchTerm] = useState("");
     const itemsPerPage = 12;
+    const [missingPowerOnly, setMissingPowerOnly] = useState(false);
+    const [hasOlderAds, setHasOlderAds] = useState(false);
+    const [loadingOlder, setLoadingOlder] = useState(false);
+    const [loadError, setLoadError] = useState("");
+
 
     useEffect(() => {
         const savedScrollStr = localStorage.getItem("PanelUsedBikeScroll");
@@ -76,12 +82,16 @@ const Used_bike_card: any = () => {
     useEffect(() => {
         const normalizedTerm = searchTerm.trim().toLowerCase();
         const filtered = AllBikeForFilter.filter((bike: any) => {
+            if (missingPowerOnly && bike?.powerType) return false;
             if (!normalizedTerm) return true;
 
             const searchableValues = [
                 bike?.id,
                 bike?.title,
                 bike?.meta_title,
+                bike?.powerType,
+                bike?.modelName,
+                bike?.area,
                 bike?.sellerName,
                 bike?.mobileNumber,
                 GetName("brand", bike?.brandId),
@@ -93,7 +103,7 @@ const Used_bike_card: any = () => {
             return searchableValues.some((value: string) => value.includes(normalizedTerm));
         });
         setFilteredBikes(filtered);
-    }, [searchTerm, AllBikeForFilter]);
+    }, [searchTerm, AllBikeForFilter, missingPowerOnly]);
 
     useEffect(() => {
         setCurrentPage(initialPage);
@@ -231,113 +241,66 @@ const Used_bike_card: any = () => {
         }
     };
 
+    const loadOlderAds = async () => {
+        if (loadingOlder) return;
+        setLoadingOlder(true);
+        try {
+            const beforeId = Math.min(...AllBikeForFilter.map(ad=>Number(ad.id)));
+            const result = await getCustomBikeAd({page:1,adslimit:500,isApproved:'no',sort_by:'id',sort_order:'desc',before_id:beforeId});
+            if (!Array.isArray(result?.data) || result?.success === false) throw new Error('Unable to load older ads');
+            setAllBikeForFilter(previous=>[...new Map([...previous,...result.data].map((ad:any)=>[ad.id,ad])).values()]);
+            setHasOlderAds(Number(result.pages) > 1);
+        } catch { alert('Unable to load older ads. Please retry.'); }
+        finally { setLoadingOlder(false); }
+    };
+
     const fetchAllUsedBike = async () => {
         setIsLoading(true);
-
+        setLoadError('');
         try {
-
-            // const obj = {
-            //     page: _page,
-            //     adslimit: 10,
-            //     isApproved: "no"
-            // };
-
-            // const res = await getCustomBikeAd(obj);
-
-            // if (res && res?.data?.length > 0) {
-
-            const obj1 = {
-                page: 1,
-                // adslimit: res?.total,
-                adslimit: 500,
-                isApproved: "no"
-            };
-
-            const res1 = await getCustomBikeAd(obj1);
-            console.log("res", res1)
-            if (res1 && res1?.data?.length > 0) {
-                setAllBikeForFilter(res1.data);
-                setAllBikeArr(res1?.data)
-                setTotalPage(res1?.pages)
+            const result = await getCustomBikeAd({page:1,adslimit:500,sort_by:'id',sort_order:'desc',isApproved:'no'});
+            if (result?.success === false || !Array.isArray(result?.data)) {
+                throw new Error(result?.message || 'Unable to load used bike ads. Please try again.');
             }
-            else {
-                setCurrentPage(1)
-                setAllBikeArr([])
-                setTotalPage(0)
-                setAllBikeForFilter([]);
-            }
-            //             else {
-            // }
-
-            // setCurrentPage(_page);
-            // setAllBikeArr(res1.data);
+            setHasOlderAds(Number(result.pages) > 1);
+            setAllBikeForFilter(result.data);
+            setAllBikeArr(result.data);
+            setTotalPage(result.pages || 0);
+            if (!result.data.length) setCurrentPage(1);
+            setTimeout(() => window.scrollTo({top:Usedbikewindowscroll || 0,left:0,behavior:'smooth'}),500);
+        } catch (error) {
+            setLoadError(error instanceof Error ? error.message : 'Unable to load used bike ads. Please try again.');
+        } finally {
             setIsLoading(false);
-            setTimeout(() => {
-                window.scrollTo({
-                    top: Usedbikewindowscroll,
-                    left: 0,
-                    behavior: 'smooth'
-                });
-            }, 500);
-
-            // } else {
-            //     setCurrentPage(1);
-            //     setAllBikeArr([]);
-            //     setAllBikeForFilter([]);
-            //     setFilteredBikes([]);
-            //     setTotalPage(0);
-            // }
-
-        }
-        catch (error) {
-            console.error("Error fetching bikes:", error);
         }
     };
 
     return (
         <div className={styles.main_used_bike}>
             <New_header value={searchTerm} onChange={handleSearch} placeholder="Search by Ad ID, title, seller or phone" />
+            {loadError&&<div role="alert" className={styles.loadError}><span>{loadError}</span><button type="button" onClick={fetchAllUsedBike} disabled={IsLoading}>Try again</button></div>}
             {!IsLoading ? (
                 <div className={styles.big_container}>
-                    <div className={styles.page_header}>
+                    <section className={styles.page_header} aria-label="Used bike management">
+                        <div className={styles.workspaceHeading}><div><p className={styles.workspaceEyebrow}>CLASSIFIEDS</p><h1>Used bike ads</h1><p>Review listings, manage approvals and complete missing bike details.</p></div></div>
                         <div className={styles.used_bike_summary}>
-                            <div className={styles.summary_card}>
-                                <span className={styles.summary_label}>Total Ads</span>
-                                <strong className={styles.summary_value}>{filteredBikes?.length || 0}</strong>
-                            </div>
-                            <div className={styles.summary_card}>
-                                <span className={styles.summary_label}>Featured</span>
-                                <strong className={styles.summary_value}>
-                                    {filteredBikes?.filter((bike: any) => bike?.isFeatured).length || 0}
-                                </strong>
-                            </div>
-                            <div className={styles.summary_card}>
-                                <span className={styles.summary_label}>Approved</span>
-                                <strong className={styles.summary_value}>
-                                    {filteredBikes?.filter((bike: any) => bike?.isApproved).length || 0}
-                                </strong>
-                            </div>
+                            <div className={styles.summary_card}><span className={styles.summary_label}>Matching loaded ads</span><strong className={styles.summary_value}>{(filteredBikes?.length || 0).toLocaleString()}</strong></div>
+                            <div className={styles.summary_card}><span className={styles.summary_label}>Featured</span><strong className={styles.summary_value}>{filteredBikes?.filter((bike:any)=>bike?.isFeatured).length || 0}</strong></div>
+                            <div className={styles.summary_card}><span className={styles.summary_label}>Approved</span><strong className={styles.summary_value}>{filteredBikes?.filter((bike:any)=>bike?.isApproved).length || 0}</strong></div>
                         </div>
-                        {filteredBikes?.length > 0 && (
-                            <div className={styles.used_bike_list_pagination}>
-                                <Pagination
-                                    count={totalPage}
-                                    onChange={handlePaginationChange}
-                                    page={currentPage}
-                                    size="medium"
-                                />
-                            </div>
-                        )}
-                        <form className={styles.input_box}>
-                            <input
-                                type="text"
-                                value={searchTerm}
-                                onChange={handleSearch}
-                                placeholder='Search Ad with ID, title, seller or phone'
-                                className={styles.input} />
-                            <button className={styles.btn}><SearchIcon className={styles.icon} /></button>
-                        </form>
-                    </div>
+                        <div className={styles.managementToolbar}>
+                            <form role="search" className={styles.input_box} onSubmit={event=>event.preventDefault()}>
+                                <SearchIcon className={styles.searchIcon}/>
+                                <input type="search" aria-label="Search loaded ads" value={searchTerm} onChange={handleSearch} placeholder="Search by ID, title, seller or phone" className={styles.input}/>
+                            </form>
+                            <label className={`${styles.missingFilter} ${missingPowerOnly?styles.missingFilterActive:''}`}><input type="checkbox" checked={missingPowerOnly} onChange={e=>{setMissingPowerOnly(e.target.checked);setCurrentPage(1);}}/><span>Missing power type</span></label>
+                            {hasOlderAds&&<button className={styles.loadOlderButton} type="button" disabled={loadingOlder} onClick={loadOlderAds}>{loadingOlder?'Loading older ads…':'Load older ads'}</button>}
+                        </div>
+                        <div className={styles.listingMeta}>
+                            <p><strong>{AllBikeForFilter.length.toLocaleString()} ads loaded</strong><span>Unknown details stay blank until verified.</span></p>
+                            {filteredBikes.length>itemsPerPage&&<nav aria-label="Used bike pages"><Pagination count={totalPage} onChange={handlePaginationChange} page={currentPage} size="small" siblingCount={0} boundaryCount={1}/></nav>}
+                        </div>
+                    </section>
                     <div className={styles.used_bike_table_section}>
                         {displayedBikes.length > 0 ? (
                             <div className={styles.table_scroll}>
@@ -350,7 +313,7 @@ const Used_bike_card: any = () => {
                                             <th>Brand / City</th>
                                             <th>Price</th>
                                             <th>Status</th>
-                                            <th>Updated</th>
+                                            <th>Last update</th>
                                             <th>Actions</th>
                                         </tr>
                                     </thead>
@@ -367,6 +330,7 @@ const Used_bike_card: any = () => {
                                                         />
                                                         <div className={styles.bike_meta}>
                                                             <p className={styles.bike_title}>{add3Dots(e?.title, 48) || 'Untitled Ad'}</p>
+                                                            <p className={styles.bike_desc}>{powerTypeLabel(e) || 'Power type unknown — backfill needed'}{e?.modelName ? ` · ${e.modelName}` : ''}</p>
                                                             <p className={styles.bike_desc}>{add3Dots(e?.description, 90) || 'No description available'}</p>
                                                         </div>
                                                     </div>
@@ -394,7 +358,7 @@ const Used_bike_card: any = () => {
                                                         </span>
                                                     </div>
                                                 </td>
-                                                <td className={styles.date_cell}>{formatDate(e?.updatedAt || e?.createdAt)}</td>
+                                                <td className={styles.date_cell}>{formatDate(e?.updatedAt)}</td>
                                                 <td>
                                                     <div className={styles.table_actions}>
                                                         <Link href={`/ebike-panel/dashboard/edit-classified-ads/${e?.id}?page=${currentPage}`} style={{ textDecoration: 'none', width: '100%' }}>

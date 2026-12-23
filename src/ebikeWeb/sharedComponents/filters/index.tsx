@@ -1,427 +1,131 @@
-'use client'
-import { Box, Typography } from '@mui/material';
-import styles from './index.module.scss'
-import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { BrandArr, CityArr, YearArr } from '@/ebikeWeb/constants/globalData'
-import { getSortedCityOptions } from '@/ebikeWeb/utils/cityOptions'
-import { getVisibleBrands, sortBrandsByPriority } from '@/ebikeWeb/utils/brandUtils'
-import FilterDropdown from './DropDown';
-import MoreOptionPopup from './Popup';
-import { getCustomBikeAd, getFilteredAllbikesDetail, getbrandData } from "@/ebikeWeb/functions/globalFuntions"
-import Loader from '@/ebikeWeb/sharedComponents/loader/loader'
+'use client';
+import React,{useEffect,useId,useState} from 'react';
+import SearchRounded from '@mui/icons-material/SearchRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
+import Gconfig from 'globalconfig';
+import {BrandArr,CityArr,YearArr} from '@/ebikeWeb/constants/globalData';
+import {parseUsedBikeFilters,usedBikeFilterUrl} from '@/ebikeWeb/utils/usedBikeFilters';
+import {specs} from '@/ebikeWeb/utils/usedBikeAttributes';
+import styles from './index.module.scss';
+const rangePresets:Record<string,number[]>={
+ price:[0,10000,25000,50000,75000,100000,125000,150000,175000,200000,250000,300000,350000,400000,500000,600000,750000,1000000,1500000,2000000,3000000,5000000,7500000,9999999],
+ mileage:[0,1000,5000,10000,20000,30000,50000,75000,100000,150000,200000,300000,500000,1000000,2000000],
+ motor_power:[0,250,500,750,1000,1500,2000,3000,4000,5000,8000,10000,15000,20000,50000,100000,2000000],
+ range:[0,25,40,50,60,75,100,125,150,200,250,300,500,1000,2000],
+};
 
-
-let selectedCity: any = []
-let selectedBrand: any = []
-let CCvalues: any = { start: '', end: '' }
-let yearValues: any = { start: '', end: '' }
-let selectedCC: any = []
-let selectedYear: any = []
-const cityOptions = getSortedCityOptions(CityArr);
-
-function Filters(props: any , {updateData}:any) {
-  const [popupData, setpopupData]: any = useState([])
-  const [openmodal, setOpenModal] = useState(false)
-  const [modalOpenFor, setModalOpenFor] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [isFilterChange, setIsFilterChange] = useState(false)
-  const [brandOptions, setBrandOptions]: any = useState([])
-  const [citySearch, setCitySearch] = useState('')
-  const [brandSearch, setBrandSearch] = useState('')
-  // const [totalPage, setTotalPage] = useState(null)
-  // const [currentPage, setCurrentPage] = useState(1)
-
-  const ModalData = {
-    showmodal: toggle,
-    openmodal: openmodal,
-    popupdata: popupData,
-  }
-  const filteredCityOptions = citySearch.trim()
-    ? cityOptions.filter((city: any) => city.city_name?.toLowerCase().includes(citySearch.trim().toLowerCase())).slice(0, 6)
-    : cityOptions.slice(0, 5)
-  const filteredBrandOptions = brandSearch.trim()
-    ? brandOptions.filter((brand: any) => brand.brandName?.toLowerCase().includes(brandSearch.trim().toLowerCase())).slice(0, 6)
-    : brandOptions.slice(0, 5)
-
-  useEffect(() => {
-    fetchBrandOptions();
-  }, []);
-
-  async function fetchBrandOptions() {
-    const res = await getbrandData();
-    const apiBrands = Array.isArray(res) ? sortBrandsByPriority(getVisibleBrands(res)) : [];
-    setBrandOptions(apiBrands.length > 0 ? apiBrands : sortBrandsByPriority(getVisibleBrands(BrandArr)));
-  }
-
-  function toggle(from: any) {
-    if (from == 'city') {
-      setModalOpenFor(from)
-      setpopupData(cityOptions)
-      setOpenModal(true)
-
-    }
-    else if (from == 'brand') {
-      setModalOpenFor(from)
-      setpopupData(brandOptions)
-      setOpenModal(true)
-    }
-    else if (from == 'close') {
-      setModalOpenFor('')
-      setOpenModal(false)
-    }
-  }
-
-  const handlePaginationChange = async (event: any, page: any) => {
-    fetchedFilterData(page)
-  }
-
-  function updateFilterValue(event: any, from: any) {
-    if (from == 'city') {
-      let filterData = [...selectedCity]
-      if (event.target.checked) {
-        if (filterData.indexOf(event.target.id.toString()) == -1) {
-          filterData.push(event.target.id.toString())
-          selectedCity = filterData
-        }
-      }
-      else {
-        if (filterData.indexOf(event.target.id.toString()) > -1) {
-          filterData = filterData.filter((val: any) => event.target.id != val)
-          selectedCity = filterData
-        }
-      }
-      fetchedFilterData(1)
-    }
-
-    else if (from == 'brand') {
-      let filterData = [...selectedBrand]
-      if (event.target.checked) {
-        if (filterData.indexOf(event.target.id) == -1) {
-          filterData.push(event.target.id)
-          selectedBrand = filterData
-        }
-      }
-      else {
-        if (filterData.indexOf(event.target.id) > -1) {
-          filterData = filterData.filter((val: any) => event.target.id != val)
-          selectedBrand = filterData
-        }
-      }
-      fetchedFilterData(1)
-    }
-  }
-
-  function updateFilterDataFromModel(updatedValue: any, from: any) {
-    if (from == "city") {
-      selectedCity = updatedValue
-      fetchedFilterData(1)
-    }
-    else if (from == "brand") {
-      selectedBrand = updatedValue
-      fetchedFilterData(1)
-    }
-  }
-
-  function updateFilterDataFromDropdown(value: any, isStarValue: any, from: any) {
-    // console.log('selectedYear', value)
-    if (from == "cc") {
-      if (isStarValue) {
-        CCvalues.start = value
-      }
-      else {
-        CCvalues.end = value
-      }
-
-      if (CCvalues.start != "" && CCvalues.end != "") {
-        console.log('selectedYear', CCvalues)
-        selectedCC[0] = CCvalues.start
-        selectedCC[1] = CCvalues.end
-        fetchedFilterData(1)
-      }
-      else {
-        selectedCC = []
-      }
-
-    }
-    else if (from == "year") {
-      if (isStarValue) {
-        yearValues.start = value
-      }
-      else {
-        yearValues.end = value
-      }
-
-      if (yearValues.start != "" && yearValues.end != "") {
-        console.log('selectedYear', CCvalues)
-        selectedYear[0] = yearValues.start
-        selectedYear[1] = yearValues.end
-        fetchedFilterData(1)
-      }
-      else {
-        selectedYear = []
-      }
-    }
-
-    setIsFilterChange(prev => !prev)
-
-  }
-
-  async function fetchedFilterData(_page: any) {
-    setIsLoading(true)
-    const selectedFilters = {
-      "city_filter": selectedCity,
-      "brand_filter": selectedBrand,
-      "years_filter": selectedYear,
-      "cc": selectedCC
-    }
-    props.updateSelectedFilters?.(selectedFilters)
-
-    if (selectedBrand.length > 0 || selectedCC.length > 0 || selectedCity.length > 0 || selectedYear.length > 0 || props.SearchValue !== "") {
-      let obj = {
-        ...selectedFilters,
-        "page": _page,
-        "adslimit": 12,
-        "search": props.SearchValue == "" ? '' : props.SearchValue,
-        "approved_only": true,
-        "exclude_sold": true,
-        "require_image": true,
-        "sort_by": "createdAt",
-        "sort_order": "desc"
-      }
-
-      let res = await getCustomBikeAd(obj)
-      props.updateResponseState?.(res, _page)
-
-      if (!props.updateResponseState && res?.data?.length > 0) {
-        props.updateData(res.data)
-        props.CurrentPage(res.currentPage)
-        props.TotalPage(res.pages)
-      }
-      setIsLoading(false)
-    }
-    else {
-      props.fetchBikeInfo(1, true)
-    }
-    setIsLoading(false)
-
-  }
-
-  function clearFilters(from: any) {
-    if (from == 'city') {
-      selectedCity = []
-    }
-    else if (from == "brand") {
-      selectedBrand = []
-    }
-    else if (from == "year") {
-      yearValues.start = ""
-      yearValues.end = ""
-      selectedYear = []
-    }
-    else if (from == "cc") {
-      CCvalues.start = ""
-      CCvalues.end = ""
-      selectedCC = []
-    }
-    else if (from == "all") {
-      selectedCity = []
-      selectedBrand = []
-
-      yearValues.start = ""
-      yearValues.end = ""
-      selectedYear = []
-
-      CCvalues.start = ""
-      CCvalues.end = ""
-      selectedCC = []
-    }
-
-    fetchedFilterData(1)
-
-  }
-
-  return (
-    <Box className={styles.filter_box}>
-      <Box className={styles.heading_resultby}>
-        <Typography> Show Result By: </Typography>
-      </Box>
-
-      {(selectedBrand.length > 0 || selectedCC.length > 0 || selectedCity.length > 0 || selectedYear.length > 0) ?
-        <button onClick={() => { clearFilters('all') }} className={styles.clear_btn} > Clear All Filter </button> :
-        ""
-      }
-
-      {/* city filter */}
-      <Box className={styles.heading_city}>
-        <Typography className={styles.city_text}>CITY</Typography>
-      </Box>
-      <Box className={styles.city_options}>
-        <input
-          type="text"
-          className={styles.filter_search}
-          placeholder="Search city"
-          value={citySearch}
-          onChange={(event) => setCitySearch(event.target.value)}
-        />
-        {
-          filteredCityOptions.map((data: any, i: any) => {
-            return (
-              <Typography className={styles.option_values} key={i}>
-                <input
-                  type="checkbox"
-                  checked={selectedCity.indexOf(data.id.toString()) > -1}
-                  onChange={(event) => { updateFilterValue(event, 'city') }}
-                  id={data.id}
-                />
-                {data?.city_name}
-              </Typography>
-            );
-          })
-        }
-        {filteredCityOptions.length === 0 ? <Typography className={styles.no_results}>No cities found</Typography> : ""}
-
-        <p onClick={() => toggle('city')} className={styles.seeMore} > More Cities </p>
-
-        {
-          selectedCity.length > 0 ?
-            <button onClick={() => { clearFilters('city') }} className={styles.clear_btn} > Clear City Filter </button> :
-            ""
-        }
-
-      </Box>
-
-      {/* Brand Filter  */}
-      <Box className={styles.heading_brand}>
-        <Typography className={styles.brand_text}>BRAND</Typography>
-      </Box>
-      <Box className={styles.brand_options}>
-        <input
-          type="text"
-          className={styles.filter_search}
-          placeholder="Search brand"
-          value={brandSearch}
-          onChange={(event) => setBrandSearch(event.target.value)}
-        />
-        {
-          filteredBrandOptions.map((data: any, i: any) => {
-            return (
-              <Typography className={styles.option_values} key={i}>
-                <input
-                  type="checkbox"
-                  checked={selectedBrand.indexOf(data.id.toString()) > -1}
-                  onChange={(event) => { updateFilterValue(event, 'brand') }}
-                  id={data.id}
-                />
-                {data?.brandName}
-              </Typography>)
-          })
-        }
-        {filteredBrandOptions.length === 0 ? <Typography className={styles.no_results}>No brands found</Typography> : ""}
-
-        <p onClick={() => toggle('brand')} className={styles.seeMore} > More Brands </p>
-
-        {
-          selectedBrand.length > 0 ?
-            <button onClick={() => { clearFilters('brand') }} className={styles.clear_btn} > Clear Brand Filter </button> :
-            ""
-        }
-
-      </Box>
-
-      {/* years filter */}
-      <Box className={styles.heading_years}>
-        <Typography className={styles.years_text}>YEARS</Typography>
-      </Box>
-      <Box className={styles.years_options}>
-
-        <FilterDropdown
-          dropvalues='years'
-          values='from'
-          className={styles.option_values}
-          from="year"
-          updateFilterValue={updateFilterDataFromDropdown}
-          sx={{
-            Width: '90%',
-            padding: '8px',
-            fontSize: '12px'
-          }}
-          data={yearValues}
-        />
-
-        <FilterDropdown
-          dropvalues='years'
-          values='To'
-          className={styles.option_values}
-          updateFilterValue={updateFilterDataFromDropdown}
-          from="year"
-          sx={{
-            minWidth: 120,
-            padding: '8px',
-            fontSize: '12px'
-          }}
-          data={yearValues}
-        />
-
-        {
-          selectedYear.length > 0 ?
-            <button onClick={() => { clearFilters('year') }} className={styles.clear_btn} > Clear Years Filter </button> :
-            ""
-        }
-
-      </Box>
-
-      {/* CC filter */}
-      <Box className={styles.heading_years}>
-        <Typography className={styles.years_text}>ENGINE CC</Typography>
-      </Box>
-
-      <Box className={styles.years_options}>
-        <FilterDropdown
-          values='from'
-          className={styles.option_values}
-          from="cc"
-          updateFilterValue={updateFilterDataFromDropdown}
-          sx={{
-            Width: '90%',
-            padding: '8px',
-            fontSize: '12px'
-          }}
-          data={CCvalues}
-        />
-
-        <FilterDropdown
-          values='To'
-          className={styles.option_values}
-          from="cc"
-          updateFilterValue={updateFilterDataFromDropdown}
-          sx={{
-            minWidth: 120,
-            padding: '8px',
-            fontSize: '12px'
-          }}
-          data={CCvalues}
-        />
-
-        {
-          selectedCC.length > 0 ?
-            <button onClick={() => { clearFilters('cc') }} className={styles.clear_btn_last}> Clear CC Filter </button> :
-            ""
-        }
-
-      </Box>
-
-      {openmodal ?
-        <MoreOptionPopup
-          modalData={ModalData}
-          from={modalOpenFor == 'city' ? 'city' : 'brand'}
-          updateFilteredData={updateFilterDataFromModel}
-          filterdData={modalOpenFor == 'city' ? selectedCity : selectedBrand}
-        /> : ""}
-
-      <Loader isLoading={isLoading} />
-
-    </Box>
-  )
+type FacetOption={value:string;label:string;count:number};
+const displayName=(text:string)=>text.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+export default function Filters(props:any){
+ const id=useId();
+ const [value,setValue]=useState<Record<string,any>>(()=>({...props.initialFilters,...(props.SearchValue?{search:props.SearchValue}:{})}));
+ const [queries,setQueries]=useState<Record<string,string>>({});
+ const [fetched,setFetched]=useState<any>(null);
+ const [error,setError]=useState('');const [optionsError,setOptionsError]=useState(false);const [retry,setRetry]=useState(0);
+ const facets=props.facets||fetched;
+ const requestKey=JSON.stringify(props.initialFilters||{});
+ useEffect(()=>{if(props.initialFilters)setValue(props.initialFilters)},[props.initialFilters]);
+ // Main listing/category responses include facets for the first render. Legacy
+ // callers fetch the same metadata, never the current page's ad attributes.
+ useEffect(()=>{
+  if(props.facets)return;
+  const abort=new AbortController();setFetched(null);setOptionsError(false);
+  fetch(`${Gconfig.ebikeApi}classified/filter-options`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestKey,signal:abort.signal})
+   .then(async response=>{if(!response.ok)throw new Error('Options unavailable');const data=await response.json();if(data.facets?.version!==1)throw new Error('Invalid options');if(!abort.signal.aborted)setFetched(data.facets)})
+   .catch(()=>{if(!abort.signal.aborted)setOptionsError(true)});
+  return()=>abort.abort();
+ },[props.facets,requestKey,retry]);
+ const selected=(key:string):string[]=>{const item=value[key];return Array.isArray(item)?item.map(String):item!==undefined&&item!==null&&item!==''?[String(item)]:[]};
+ const rows=(key:string):FacetOption[]=>(facets?.[key]?.options||[]).filter((option:FacetOption)=>option.count>0);
+ const available=(key:string)=>selected(key).length>0||(facets?.[key]?.count||0)>0||rows(key).length>0;
+ const apply=(next:Record<string,any>)=>{
+  try{const params=Object.fromEntries(Object.entries(next).map(([key,item])=>[key,Array.isArray(item)?item.map(String):String(item??'')]));const filters=parseUsedBikeFilters(params);setError('');const directory={city:{...props.urlSlugs?.city},brand:{...props.urlSlugs?.brand}};for(const [alias,key] of [['city','city_filter'],['brand','brand_filter']])for(const option of facets?.[key]?.options||[])if(option.slug)(directory as any)[alias][String(option.value)]=option.slug;window.location.assign(usedBikeFilterUrl(filters,1,directory));}
+  catch(e){setError(e instanceof Error?e.message:'Please check filters.')}
+ };
+ const change=(key:string,next:any)=>{
+  const out={...value,[key]:next};
+  if(key==='brand_filter'){out.modelName='';out.modelId='';}if(key==='city_filter')out.area='';
+  if(key==='modelId')out.modelName='';if(key==='modelName')out.modelId='';
+  if(key==='min_year'||key==='max_year')delete out.years_filter;
+  if(key==='registrationStatus'&&next==='unregistered')out.registrationCityId='';
+  if(key==='powerType'&&next==='electric')out.cc=[];
+  if(key==='powerType'&&next==='petrol')for(const k of ['batteryType','min_motor_power','max_motor_power','min_range','max_range'])out[k]='';
+  setValue(out);props.updateSelectedFilters?.(out);apply(out);
+ };
+ const fallbackLabel=(key:string,item:string)=>{
+  if(key==='city_filter'||key==='registrationCityId')return CityArr.find(c=>String(c.id)===item)?.city_name||`City ${item}`;
+  if(key==='brand_filter')return displayName(BrandArr.find(b=>String(b.id)===item)?.brandName||item);
+  if(key==='years_filter')return String(YearArr.find(y=>String(y.id)===item)?.year||item);
+  return (specs.enums as any)[key]?.options?.[item]||item;
+ };
+ const choices=(key:string,labels?:Record<string,string>):FacetOption[]=>{
+  const options=rows(key).map(option=>({...option,value:String(option.value),label:labels?.[option.value]||((key==='brand_filter')?displayName(option.label):option.label)}));
+  for(const item of selected(key))if(!options.some(option=>option.value===item))options.unshift({value:item,label:labels?.[item]||fallbackLabel(key,item),count:0});
+  return options;
+ };
+ const select=(key:string,label:string,labels?:Record<string,string>)=>{
+  if(!available(key))return null;
+  const options=choices(key,labels);
+  return <div className={styles.field} key={key}><label htmlFor={`${id}-${key}`}>{label}</label><select id={`${id}-${key}`} name={key} value={value[key]||''} onChange={e=>change(key,e.target.value)}><option value="">Any</option>{options.map(option=><option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}</select></div>;
+ };
+ const range=(keys:[string,string],labels:[string,string])=>{
+  if(!keys.some(available))return null;
+  const presets=rangePresets[keys[0].replace(/^min_/,'')];
+  return <div className={styles.range}>{keys.map((key,index)=>{
+   const metadata=facets?.[key];const opposite=value[keys[1-index]];const current=String(value[key]??'');
+   const options=presets.filter(n=>metadata?.count>0&&(index===0?n<=Number(metadata.max):n>=Number(metadata.min))&&(opposite===undefined||opposite===''||(index===0?n<=Number(opposite):n>=Number(opposite))));
+   return <div className={styles.field} key={key}><label htmlFor={`${id}-${key}`}>{labels[index]}</label><select id={`${id}-${key}`} name={key} value={current} onChange={e=>change(key,e.target.value)}><option value="">{index===0?'No minimum':'No maximum'}</option>{current&&!options.includes(Number(current))&&<option value={current}>{Number(current).toLocaleString('en-PK')}</option>}{options.map(n=><option key={n} value={n}>{n.toLocaleString('en-PK')}</option>)}</select></div>;
+  })}</div>;
+ };
+ const multiple=(key:string,label:string)=>{
+  if(!available(key))return null;
+  const picked=selected(key);const citySelected=key==='city_filter'&&picked.length>0;const query=(queries[key]||'').toLowerCase();
+  const options=choices(key).filter(option=>!citySelected||picked.includes(option.value)).sort((a,b)=>Number(picked.includes(b.value))-Number(picked.includes(a.value)));
+  const matches=options.filter(option=>citySelected||option.label.toLowerCase().includes(query));
+  return <details className={styles.group} open><summary>{label}{picked.length>0&&<span className={styles.count}>{picked.length}</span>}</summary>
+   {!citySelected&&<div className={styles.optionSearch}><SearchRounded/><input aria-label={`Search ${label.toLowerCase()}`} type="search" value={queries[key]||''} placeholder={`Search ${label.toLowerCase()}`} onChange={e=>setQueries({...queries,[key]:e.target.value})}/></div>}
+   <div className={styles.options}>{options.map(option=><label key={option.value} className={styles.checkbox} hidden={!citySelected&&!option.label.toLowerCase().includes(query)}><input name={key} type="checkbox" value={option.value} checked={picked.includes(option.value)} onChange={e=>change(key,e.target.checked?(key==='city_filter'?[option.value]:[...picked,option.value]):picked.filter(item=>item!==option.value))}/><span>{option.label}</span><small className={styles.optionCount}>{option.count}</small></label>)}{matches.length===0&&<p className={styles.noMatches}>No matches found</p>}</div>
+  </details>;
+ };
+ const yearAvailable=available('year')||selected('min_year').length>0||selected('max_year').length>0||selected('years_filter').length>0;
+ const yearSelect=(key:string,label:string)=>{
+  const options=choices('year').filter(option=>key==='min_year'&&value.max_year?Number(option.value)<=Number(value.max_year):key==='max_year'&&value.min_year?Number(option.value)>=Number(value.min_year):true);
+  const current=String(value[key]||'');
+  return <div className={styles.field}><label htmlFor={`${id}-${key}`}>{label}</label><select id={`${id}-${key}`} name={key} value={current} onChange={e=>change(key,e.target.value)}><option value="">Any</option>{current&&!options.some(o=>o.value===current)&&<option value={current}>{current}</option>}{options.map(o=><option key={o.value} value={o.value}>{o.label} ({o.count})</option>)}</select></div>;
+ };
+ const extraKeys=['min_year','max_year','years_filter','min_mileage','max_mileage','bodyType','color','assembly','sellerType','startType','condition','registrationStatus','registrationCityId','cc','posted_days'];
+ const showExtra=yearAvailable||extraKeys.some(available);const hasExtra=extraKeys.some(key=>selected(key).length>0);
+ const electricKeys=['batteryType','min_motor_power','max_motor_power','min_range','max_range'];
+ const showElectric=electricKeys.some(available);
+ const budget=['min_price','max_price'].some(available);
+ return <form method="get" action="/used-bikes" className={styles.filter_box} aria-label="Filter used bikes" onSubmit={event=>{event.preventDefault();apply(value)}}>
+  <div className={styles.heading}><h2><TuneRounded/>Filters</h2><a href="/used-bikes">Reset all</a></div>
+  {error&&<p role="alert" className={styles.error}>{error}</p>}
+  {optionsError&&<div role="alert" className={styles.noMatches}>Filter options couldn’t load. <button type="button" onClick={()=>setRetry(n=>n+1)}>Try again</button></div>}
+  {!facets&&!optionsError&&<p role="status" className={styles.noMatches}>Loading available filters…</p>}
+  <input type="hidden" name="sort_by" value={value.sort_by||''}/><input type="hidden" name="sort_order" value={value.sort_order||''}/><input type="hidden" name="search" value={value.search||props.SearchValue||''}/>
+  <div className={styles.content}>
+   {multiple('city_filter','City')}
+   {(value.city_filter?.length===1||selected('area').length>0)&&available('area')&&<div className={styles.section}>{select('area','Area / locality')}</div>}
+   {multiple('brand_filter','Brand')}
+   {(value.brand_filter?.length===1||selected('modelId').length>0||selected('modelName').length>0)&&(available('modelId')||available('modelName'))&&<div className={styles.section}>{select('modelId','Model')}{select('modelName','Other bike model')}</div>}
+   {budget&&<section className={styles.section} aria-label="Price range"><h3>Budget <span>PKR</span></h3>{range(['min_price','max_price'],['Minimum price (PKR)','Maximum price (PKR)'])}</section>}
+   {(available('powerType')||available('vehicleType'))&&<section className={styles.section} aria-label="Power type">
+    {available('powerType')&&<><h3>Power type</h3><div className={styles.segmented}>{[{value:'',label:'Any',count:0},...choices('powerType',specs.enums.powerType.options)].map(option=><label key={option.value}><input type="radio" name="powerType" value={option.value} checked={(value.powerType||'')===option.value} onChange={()=>change('powerType',option.value)}/><span>{option.label}{option.value?` (${option.count})`:''}</span></label>)}</div></>}{select('vehicleType','Vehicle type',specs.enums.vehicleType.options)}
+   </section>}
+   {showExtra&&<details className={styles.group} open={hasExtra||undefined}><summary>More filters</summary><div className={styles.advanced}>
+    {value.years_filter?.map((year:string)=><input key={year} type="hidden" name="years_filter" value={year}/>)}
+    {yearAvailable&&<><h3>Model year</h3>{selected('years_filter').length>0&&<p>{choices('years_filter').filter(o=>selected('years_filter').includes(o.value)).map(o=>o.label).join(', ')} <button type="button" onClick={()=>change('years_filter',[])}>Clear selected year</button></p>}<div className={styles.twoFields}>{yearSelect('min_year','From')}{yearSelect('max_year','To')}</div></>}
+    {['min_mileage','max_mileage'].some(available)&&<><h3>Kilometres driven</h3>{range(['min_mileage','max_mileage'],['Minimum kilometres driven','Maximum kilometres driven'])}</>}
+    {select('bodyType','Body type',specs.enums.bodyType.options)}{select('condition','Condition (seller reported)',specs.enums.condition.options)}{select('color','Colour',specs.enums.color.options)}{select('assembly','Assembly',specs.enums.assembly.options)}{select('sellerType','Seller type',specs.enums.sellerType.options)}{select('startType','Starting',specs.enums.startType.options)}
+    {select('registrationStatus','Registration',specs.enums.registrationStatus.options)}{select('registrationCityId','Registration city')}
+    {(value.powerType!=='electric'||selected('cc').length>0)&&available('cc')&&<div className={styles.field}><label htmlFor={`${id}-cc`}>Engine CC</label><select id={`${id}-cc`} name="cc" value={value.cc?.join(',')||''} onChange={e=>change('cc',e.target.value?e.target.value.split(','):[])}><option value="">Any</option>{value.cc?.length>1&&<option value={value.cc.join(',')}>{value.cc.join(', ')} cc</option>}{choices('cc').map(option=><option key={option.value} value={option.value}>{option.value} cc ({option.count})</option>)}</select></div>}
+    {select('posted_days','Last update',{'1':'24 hours','7':'7 days','30':'30 days'})}
+   </div></details>}
+   {showElectric&&<details className={styles.group} open><summary>Electric specifications</summary><div className={styles.advanced}>{select('batteryType','Battery type',specs.enums.batteryType.options)}{['min_motor_power','max_motor_power'].some(available)&&<><h3>Motor power (W)</h3>{range(['min_motor_power','max_motor_power'],['Minimum motor power (W)','Maximum motor power (W)'])}</>}{['min_range','max_range'].some(available)&&<><h3>Range per charge (km)</h3>{range(['min_range','max_range'],['Minimum range per charge (km)','Maximum range per charge (km)'])}</>}</div></details>}
+   {facets&&!showExtra&&!budget&&!showElectric&&!['city_filter','brand_filter','powerType','vehicleType','area','modelId','modelName'].some(available)&&<p className={styles.noMatches}>No filters available for these results.</p>}
+  </div>
+  <div className={styles.footer}><button type="submit">Show results<ArrowIcon/></button><p>Filters apply automatically.</p></div>
+ </form>;
 }
-export default Filters
+function ArrowIcon(){return <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>}

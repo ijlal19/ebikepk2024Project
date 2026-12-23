@@ -69,9 +69,9 @@ let brand_arr = [
     { title: "Zxmco Bikes", url: "/used-bikes/bike-by-brand/zxmco/10" },
     { title: "Unique Bikes", url: "/used-bikes/bike-by-brand/unique/16" },
     { title: "Yamaha Bikes", url: "/used-bikes/bike-by-brand/yamaha/7" },
-    { title: "Road Prince", url: "/used-bikes/bike-by-brand/road_prince/19" },
-    { title: "Super Power", url: "/used-bikes/bike-by-brand/super_power/5" },
-    { title: "Hi Speed", url: "/used-bikes/bike-by-brand/hi_speed/24" }
+    { title: "Road Prince", url: "/used-bikes/bike-by-brand/road-prince/19" },
+    { title: "Super Power", url: "/used-bikes/bike-by-brand/super-power/5" },
+    { title: "Hi Speed", url: "/used-bikes/bike-by-brand/hi-speed/24" }
 ]
 
 let headerlink_arr = [
@@ -129,7 +129,7 @@ function FooterLinks(arr: any) {
                         ind == 0 ?
                             <li className={styles.link_heading} key={item.title + ind}>{item.title}</li>
                             :
-                            <Link className={styles.link} href={item.url}>
+                            <Link className={styles.link} href={item.url} key={item.title + ind}>
                                 <li className={styles.link_text} key={item.title + ind}>{item.title}</li>
                             </Link>
                     )

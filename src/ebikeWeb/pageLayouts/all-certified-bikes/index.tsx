@@ -1,4 +1,5 @@
 'use client'
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { getBrandFromId, getCityFromId, getCustomBikeAd, getFavouriteBikeById } from "@/ebikeWeb/functions/globalFuntions";
 import { getFavouriteAds, GetFavouriteObject, isLoginUser, priceWithCommas, cloudinaryLoader } from '@/genericFunctions/geneFunc';
 import { Box, Grid, Link, Typography, useMediaQuery, Pagination } from '@mui/material';
@@ -205,9 +206,7 @@ export default function AllCertifiedBikes() {
         const cityName = city && city?.length > 0 ? city[0].city_name : ''
         const viewsCount = val?.views_count ?? 0
         const GetHref = () => {
-            let title = val.title
-            let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-            return `/used-bikes/${urlTitle}/${val.id}`
+            return buildUsedBikePath(val)
         }
         return (
             <>
@@ -314,9 +313,7 @@ export default function AllCertifiedBikes() {
         const cityName = city && city?.length > 0 ? city[0].city_name : ''
         const viewsCount = val?.views_count ?? 0
         const GetHref = () => {
-            let title = val.title
-            let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-            return `/used-bikes/${urlTitle}/${val.id}`
+            return buildUsedBikePath(val)
         }
 
         return (

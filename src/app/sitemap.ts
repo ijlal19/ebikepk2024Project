@@ -1,3 +1,5 @@
+import {browseSlug} from '@/ebikeWeb/utils/usedBikeBrowse';
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import type { MetadataRoute } from "next";
 import Gconfig from "globalconfig";
@@ -6,7 +8,6 @@ import { filterVisibleBlogs } from "@/ebikeWeb/utils/blogVisibility";
 import { buildBlogUrl, SITE_URL } from "./metadata-utils";
 
 export const revalidate = 3600;
-const USED_BIKE_SITEMAP_LIMIT = 500;
 const SITEMAP_GENERATED_AT = new Date();
 
 type Brand = {
@@ -186,48 +187,6 @@ function buildBrandRoutes(brands: Brand[]): MetadataRoute.Sitemap {
   });
 }
 
-function buildBikeFilterRoutes(brands: Brand[], years: Year[], cities: City[]): MetadataRoute.Sitemap {
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const recentYears = years
-    .filter((year) => {
-      const numericYear = Number(year?.year);
-      return Number.isInteger(numericYear) && numericYear >= currentYear - 10 && numericYear <= currentYear;
-    })
-    .sort((a, b) => Number(b.year) - Number(a.year));
-  const priorityCities = cities.slice(0, 25);
-
-  return brands.flatMap((brand) => {
-    const brandName = slugify(brand.brandName);
-    if (!brandName) {
-      return [];
-    }
-
-    return recentYears.flatMap((year) => {
-      const yearSlug = slugify(year.year);
-      if (!yearSlug) {
-        return [];
-      }
-
-      return priorityCities.flatMap((city) => {
-        const cityName = slugify(city.city_name);
-        if (!cityName) {
-          return [];
-        }
-
-        return [
-          {
-            url: `${SITE_URL}/bikes/${brandName}/${yearSlug}/${cityName}`,
-            lastModified: toLastModified(brand.updatedAt || year.updatedAt || city.updatedAt || brand.createdAt || year.createdAt || city.createdAt),
-            changeFrequency: "weekly",
-            priority: 0.65
-          }
-        ];
-      });
-    });
-  });
-}
-
 function buildNewBikeRoutes(bikes: NewBike[]): MetadataRoute.Sitemap {
   return bikes.flatMap((bike) => {
     const path = buildNewBikePath(bike);
@@ -241,25 +200,6 @@ function buildNewBikeRoutes(bikes: NewBike[]): MetadataRoute.Sitemap {
         url: `${SITE_URL}${path}`,
         lastModified: toLastModified(bike.updatedAt || bike.createdAt),
         changeFrequency: "weekly",
-        priority: 0.7
-      }
-    ];
-  });
-}
-
-function buildUsedBikeRoutes(bikes: UsedBike[]): MetadataRoute.Sitemap {
-  return bikes.flatMap((bike) => {
-    const title = slugify(bike?.title);
-
-    if (!title || !bike?.id || bike?.isApproved === false || bike?.is_sold === true) {
-      return [];
-    }
-
-    return [
-      {
-        url: `${SITE_URL}/used-bikes/${title}/${bike.id}`,
-        lastModified: toLastModified(bike.updatedAt || bike.createdAt),
-        changeFrequency: "daily",
         priority: 0.7
       }
     ];
@@ -320,17 +260,19 @@ function buildMechanicRoutes(mechanics: Mechanic[]): MetadataRoute.Sitemap {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = buildStaticRoutes();
   const brandRoutes = buildBrandRoutes(BrandArr as Brand[]);
-  const bikeFilterRoutes = buildBikeFilterRoutes(BrandArr as Brand[], YearArr as Year[], CityArr as City[]);
+  let bikeFilterRoutes: MetadataRoute.Sitemap = [];
 
   try {
     // Include newly added brands as well as the bundled legacy brand list.
     const currentBrands = await fetchJson<Brand[]>('brand/get-brand').catch(() => BrandArr as Brand[]);
     const brands = (Array.isArray(currentBrands) ? currentBrands : BrandArr as Brand[]).filter((brand) => brand?.brandName);
-    const [blogs, dealers, mechanics, usedBikes, newBikeGroups] = await Promise.all([
+    const [blogs, dealers, mechanics, browsePages, facets, currentCities, newBikeGroups] = await Promise.all([
       fetchJson<Blog[]>("blog/get-all-blog"),
       fetchJson<Dealer[]>("dealers/get-dealer"),
       fetchJson<Mechanic[]>("mechanic/get-mechanic"),
-      fetchJson<UsedBike[]>(`classified/get-adds-with-offset/0/${USED_BIKE_SITEMAP_LIMIT}`),
+      fetchJson<any[]>('classified/browse-pages'),
+      fetchJson<Record<string,any[]>>('classified/browse-facets'),
+      fetchJson<City[]>('city/get-city'),
       Promise.all(
         brands.map((brand) =>
           fetchJson<NewBike[]>("new-bikes/get-new-bikes-by-brand/", {
@@ -341,12 +283,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       )
     ]);
 
+    for(const [key,entries]of Object.entries(facets))for(const entry of entries){
+      if(Number(entry.total)<3)continue;
+      const city=currentCities.find(c=>String(c.id)===String(entry.cityId));
+      const brand=brands.find(b=>String(b.id)===String(entry.brandId));
+      const year=YearArr.find(y=>String(y.id)===String(entry.yearId));
+      const path=key==='cityId'&&city?`/used-bikes/bike-by-city/${browseSlug(city.city_name)}/${city.id}`:key==='brandId'&&brand?`/used-bikes/bike-by-brand/${browseSlug(brand.brandName)}/${brand.id}`:key==='yearId'&&year?`/used-bikes/bike-by-year/${year.year}/${year.id}`:key==='cc'&&entry.cc?`/used-bikes/bike-by-cc/${entry.cc}/1`:'';
+      if(path)bikeFilterRoutes.push({url:SITE_URL+path,changeFrequency:'daily'});
+    }
+    const collectionRoutes:MetadataRoute.Sitemap=browsePages.filter(p=>p.indexable).flatMap(p=>[
+      {url:`${SITE_URL}/used-bikes/${p.slug}`,lastModified:toLastModified(p.updatedAt),changeFrequency:'daily' as const},
+      ...(p.cities||[]).filter((c:any)=>c.total>=p.minAds).flatMap((c:any)=>{const city=currentCities.find(city=>String(city.id)===String(c.cityId));return city?[{url:`${SITE_URL}/used-bikes/${p.slug}/${browseSlug(city.city_name)}`,changeFrequency:'daily' as const}]:[];})
+    ]);
     return cleanSitemapRoutes([
       ...staticRoutes,
       ...brandRoutes,
       ...bikeFilterRoutes,
       ...buildNewBikeRoutes(newBikeGroups.flat()),
-      ...buildUsedBikeRoutes(Array.isArray(usedBikes) ? usedBikes : []),
+      ...collectionRoutes,
       ...buildBlogRoutes(filterVisibleBlogs(Array.isArray(blogs) ? blogs : [])),
       ...buildDealerRoutes(Array.isArray(dealers) ? dealers : []),
       ...buildMechanicRoutes(Array.isArray(mechanics) ? mechanics : [])

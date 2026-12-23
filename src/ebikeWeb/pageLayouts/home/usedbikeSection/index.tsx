@@ -24,7 +24,7 @@ function UsedBikesSection() {
           approved_only: true,
           exclude_sold: true,
           require_image: true,
-          sort_by: 'createdAt',
+          sort_by: 'updatedAt',
           sort_order: 'desc',
           adslimit: 12,
         });

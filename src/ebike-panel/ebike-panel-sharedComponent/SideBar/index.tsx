@@ -138,7 +138,7 @@ const SideBar = () => {
                     </List> 
                 </Link>
 
-                {GetList('usedBikes', 'bike', 'Used Bikes', ["Classified"], ["view-classified-ads"], 'false')}
+                {GetList('usedBikes', 'bike', 'Used Bikes', ["Classified", "Categories / Models"], ["view-classified-ads", "used-bike-marketplace"], 'false')}
                 {GetList('newBikes', 'bike', 'New Bikes', ["Add New Bike", "All New Bikes"], ["add-new-bike", "all-new-bikes"], 'true')}
                 {GetList('electricBikes', 'bike', 'Electric Bikes', ["Add Electric Bike", "All ELectric Bikes"], ["add-electric-bike", "all-electric-bikes"], 'true')}
                 {GetList('blogs', 'blog', 'Blog', ["Add New Blog", 'Blog List'], ['create-blog-post', 'blog-list'], 'true')}

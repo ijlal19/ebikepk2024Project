@@ -1,4 +1,5 @@
 'use client'
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 
 import React, { useEffect, useState } from 'react'
@@ -109,7 +110,7 @@ export default function SearchPage() {
     const isService = sectionKey === 'dealers' || sectionKey === 'mechanics'
     const title = isBike ? item.title : isService ? item.shop_name : item.blogTitle
     const url = sectionKey === 'used_bikes'
-      ? `/used-bikes/${slugify(item.title)}/${item.id}`
+      ? buildUsedBikePath(item)
       : sectionKey === 'new_bikes'
         ? (buildNewBikePath(item) || '/new-bikes')
         : sectionKey === 'blogs'

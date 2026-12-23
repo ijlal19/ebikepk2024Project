@@ -1,0 +1,202 @@
+{
+  "enums": {
+    "powerType": {
+      "label": "Power type",
+      "options": {
+        "petrol": "Petrol",
+        "electric": "Electric",
+        "hybrid": "Hybrid"
+      }
+    },
+    "vehicleType": {
+      "label": "Vehicle type",
+      "options": {
+        "motorcycle": "Motorcycle",
+        "scooter": "Scooter"
+      }
+    },
+    "condition": {
+      "label": "Condition (seller reported)",
+      "options": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "fair": "Fair",
+        "needs_repair": "Needs repair"
+      }
+    },
+    "registrationStatus": {
+      "label": "Registration",
+      "options": {
+        "registered": "Registered",
+        "unregistered": "Unregistered"
+      }
+    },
+    "batteryType": {
+      "label": "Battery type",
+      "options": {
+        "lithium_ion": "Lithium-ion",
+        "lead_acid": "Lead-acid",
+        "other": "Other"
+      }
+    },
+    "bodyType": {
+      "label": "Body type",
+      "options": {
+        "standard": "Standard",
+        "sports": "Sports bike",
+        "cruiser": "Cruiser",
+        "tourer": "Tourer",
+        "trail": "Trail",
+        "adventure": "Adventure",
+        "offroad": "Off road",
+        "atv": "ATV",
+        "other": "Other"
+      }
+    },
+    "color": {
+      "label": "Colour",
+      "options": {
+        "black": "Black",
+        "red": "Red",
+        "blue": "Blue",
+        "white": "White",
+        "silver": "Silver",
+        "grey": "Grey",
+        "green": "Green",
+        "yellow": "Yellow",
+        "other": "Other"
+      }
+    },
+    "assembly": {
+      "label": "Assembly",
+      "options": {
+        "local": "Local",
+        "imported": "Imported"
+      }
+    },
+    "sellerType": {
+      "label": "Seller type",
+      "options": {
+        "individual": "Individual",
+        "dealer": "Dealer"
+      }
+    },
+    "startType": {
+      "label": "Starting",
+      "options": {
+        "kick": "Kick start",
+        "self": "Self start",
+        "both": "Self and kick start"
+      }
+    },
+    "documentsStatus": {
+      "label": "Documents (seller reported)",
+      "options": {
+        "complete": "Complete",
+        "incomplete": "Incomplete",
+        "not_available": "Not available"
+      }
+    },
+    "ownership": {
+      "label": "Ownership (seller reported)",
+      "options": {
+        "first": "First owner",
+        "second": "Second owner",
+        "multiple": "More than two owners"
+      }
+    },
+    "chargerIncluded": {
+      "label": "Charger included",
+      "options": {
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "batteryWarranty": {
+      "label": "Battery warranty (seller reported)",
+      "options": {
+        "remaining": "Warranty remaining",
+        "expired": "Expired",
+        "none": "No warranty"
+      }
+    }
+  },
+  "text": {
+    "modelName": {
+      "label": "Bike model",
+      "maxLength": 100
+    },
+    "area": {
+      "label": "Area / locality",
+      "maxLength": 120
+    }
+  },
+  "numbers": {
+    "mileageKm": {
+      "label": "Kilometres driven",
+      "unit": "km",
+      "max": 2000000,
+      "integer": true
+    },
+    "registrationCityId": {
+      "label": "Registration city",
+      "max": 2147483647,
+      "min": 1,
+      "integer": true
+    },
+    "motorPowerW": {
+      "label": "Motor power",
+      "unit": "W",
+      "max": 2000000,
+      "min": 1,
+      "integer": true
+    },
+    "batteryCapacityAh": {
+      "label": "Battery capacity",
+      "unit": "Ah",
+      "max": 10000,
+      "min": 0.01,
+      "decimals": 2
+    },
+    "batteryVoltageV": {
+      "label": "Battery voltage",
+      "unit": "V",
+      "max": 2000,
+      "min": 0.01,
+      "decimals": 2
+    },
+    "batteryCapacityKwh": {
+      "label": "Battery energy",
+      "unit": "kWh",
+      "max": 1000,
+      "min": 0.001,
+      "decimals": 3
+    },
+    "rangeKm": {
+      "label": "Range per charge (seller reported)",
+      "unit": "km",
+      "max": 2000,
+      "min": 1,
+      "integer": true
+    },
+    "modelId": {
+      "label": "Catalogue model",
+      "min": 1,
+      "max": 2147483647,
+      "integer": true
+    },
+    "batteryAgeMonths": {
+      "label": "Battery age",
+      "unit": "months",
+      "max": 240,
+      "integer": true
+    },
+    "chargingHours": {
+      "label": "Charging time",
+      "unit": "hours",
+      "min": 0.1,
+      "max": 48,
+      "decimals": 1
+    }
+  }
+}

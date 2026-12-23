@@ -1,4 +1,7 @@
 "use client"
+import {formatUsedBikeLastUpdate,isUsedBikeUpdateStale} from '@/ebikeWeb/utils/usedBikeDate';
+import {ReportAd} from "@/ebikeWeb/sharedComponents/marketplaceActions";
+import UsedBikeAttributesDetails from '@/ebikeWeb/sharedComponents/usedBikeAttributes/details';
 import React, { useState, useEffect } from 'react'
 import { getSinglebikesDetail, getBrandFromId, getCityFromId, getYearFromId, getCustomBikeAd, incrementClassifiedViews } from "@/ebikeWeb/functions/globalFuntions";
 import SwiperCarousels from '@/ebikeWeb/sharedComponents/swiperSlider/index';
@@ -23,6 +26,12 @@ import Data from './data'
 
 const USED_BIKE_VIEW_DEDUP_MS = 10000;
 const usedBikeViewLastHitAt: Record<string, number> = {};
+
+function normalizeAd(ad: any) {
+  if (!ad) return {};
+  const mobileNumber = String(ad.mobileNumber || '');
+  return { ...ad, mobileNumber: mobileNumber && !mobileNumber.startsWith('0') ? `0${mobileNumber}` : mobileNumber };
+}
 
 const getNumericViewCount = (value: any) => {
   const count = Number(value);
@@ -51,32 +60,14 @@ function getUsedBikeSlug(value: any) {
     .replace(/^-+|-+$/g, '');
 }
 
-function isAdAtLeastSixMonthsOld(createdAt?: string, now = new Date()) {
-  if (!createdAt) return false;
+export default function UsedBike({_bikeDetail,_relatedAds}:any) {
 
-  const sixMonthsAfterCreation = new Date(createdAt);
-  if (Number.isNaN(sixMonthsAfterCreation.getTime())) return false;
-
-  const creationDay = sixMonthsAfterCreation.getUTCDate();
-  // Clamp to the last day when the target month is shorter.
-  sixMonthsAfterCreation.setUTCDate(1);
-  sixMonthsAfterCreation.setUTCMonth(sixMonthsAfterCreation.getUTCMonth() + 6);
-  const lastDay = new Date(Date.UTC(
-    sixMonthsAfterCreation.getUTCFullYear(), sixMonthsAfterCreation.getUTCMonth() + 1, 0
-  )).getUTCDate();
-  sixMonthsAfterCreation.setUTCDate(Math.min(creationDay, lastDay));
-
-  return sixMonthsAfterCreation.getTime() <= now.getTime();
-}
-
-export default function UsedBike({_bikeDetail}:any) {
-
-  const [similarBikeArr, setSimilarBikeArr]: any = useState([]);
+  const [similarBikeArr, setSimilarBikeArr]: any = useState(_relatedAds||[]);
   const [similarBrandBikeArr, setSimilarBrandBikeArr]: any = useState([]);
   const [similarCCBikeArr, setSimilarCCBikeArr]: any = useState([]);
-  const [bikeDetail, setBikeDetail]: any = useState({});
+  const [bikeDetail, setBikeDetail]: any = useState(() => normalizeAd(_bikeDetail?.add));
   const [showPhoneNo, setShowPhoneNo] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!_bikeDetail?.add);
 
   useEffect(() => {
     fetchBikeInfo()
@@ -90,7 +81,7 @@ export default function UsedBike({_bikeDetail}:any) {
       let adsId = pathArr[pathArr.length - 1]
 
       if (numericOnly(adsId)) {
-        setIsLoading(true)
+        if (!_bikeDetail?.add) setIsLoading(true)
         const adId = String(adsId)
         const now = Date.now()
         const mapLastHit = usedBikeViewLastHitAt[adId] || 0
@@ -105,7 +96,7 @@ export default function UsedBike({_bikeDetail}:any) {
           shouldIncrementView = true
         }
 
-        console.log('_bikeDetail', _bikeDetail)
+
 
         let res = null 
         if(_bikeDetail){
@@ -132,47 +123,16 @@ export default function UsedBike({_bikeDetail}:any) {
 
         if (res) {
           if (res.add) {
-            const addDetail = { ...res.add }
+            const addDetail = normalizeAd(res.add)
             if (didIncrementView) {
               addDetail.views_count = updatedViewsCount ?? getNumericViewCount(addDetail.views_count) + 1
             }
-            if (addDetail?.mobileNumber && addDetail?.mobileNumber?.charAt(0) != "0") {
-              addDetail.mobileNumber = '0' + addDetail.mobileNumber
-            }
             setBikeDetail(addDetail)
 
-            const objBrand = {
-              brand_filter: addDetail.brandId ? [addDetail.brandId] : [],
-              adslimit: 6,
-              random: true
-            }
-            const getSimilarBikeByBrand = await getCustomBikeAd(objBrand)
-            console.log("data" , getSimilarBikeByBrand.data , objBrand)
-            if(getSimilarBikeByBrand  && getSimilarBikeByBrand?.data?.length > 0){
-              setSimilarBrandBikeArr(getSimilarBikeByBrand?.data)
-            }
+            // Recommendations arrive in the server-rendered HTML.
+            // Keep the page useful when an older caller does not supply them.
+            if (_relatedAds) setSimilarBikeArr(_relatedAds);
 
-            const objCC = {
-              cc: addDetail.cc? [addDetail.cc] : [],
-              adslimit: 6,
-              random: true
-            }
-            const getSimilarBikeByCC = await getCustomBikeAd(objCC)
-            if(getSimilarBikeByCC  && getSimilarBikeByCC?.data?.length > 0){
-              setSimilarCCBikeArr(getSimilarBikeByCC?.data)
-            }
-
-            const objSimilarBike = {
-              cc: addDetail.cc? [addDetail.cc] : [],
-              brand_filter: addDetail.brandId ? [addDetail.brandId] : [],
-              adslimit: 6,
-              random: true
-            }
-            const getSimilarBike = await getCustomBikeAd(objSimilarBike)
-            console.log("data1234" , getSimilarBike.data, objSimilarBike)
-            if(getSimilarBikeByCC  && getSimilarBike?.data?.length > 0){
-              setSimilarBikeArr(getSimilarBike?.data)
-            }
 
           }
         }
@@ -253,7 +213,7 @@ function embebedVideoUrl(videoURL: string) {
   let bikeCity = getCityFromId(bikeDetail?.cityId, CityArr)
   let bikeYear = getYearFromId(bikeDetail?.yearId, YearArr)
   const brandName = bikeBrand && bikeBrand?.length > 0 ? String(bikeBrand[0].brandName || '').replaceAll('_', ' ') : ''
-  const cityName = bikeCity && bikeCity?.length > 0 ? bikeCity[0].city_name : ''
+  const cityName = bikeDetail?.city?.city_name || (bikeCity && bikeCity?.length > 0 ? bikeCity[0].city_name : '')
   const cityHref = cityName && bikeDetail?.cityId ? `/used-bikes/bike-by-city/${getUsedBikeSlug(cityName)}/${bikeDetail.cityId}` : ''
   const brandCityHref = brandName && cityName && bikeDetail?.brandId && bikeDetail?.cityId
     ? `/used-bikes/${getUsedBikeSlug(brandName)}-used-bikes-in-${getUsedBikeSlug(cityName)}-city/${bikeDetail.brandId}/${bikeDetail.cityId}`
@@ -286,10 +246,10 @@ function embebedVideoUrl(videoURL: string) {
       {
         bikeDetail ?
           <div className={styles.main_body}>
-            {isAdAtLeastSixMonthsOld(bikeDetail?.createdAt) && (
+            {isUsedBikeUpdateStale(bikeDetail?.updatedAt) && (
               <div className={styles.warning_container}>
               <div className={styles.old_ad_warning} role="alert">
-                The ad you are viewing was posted 6 months ago or earlier.
+                This ad has not been updated in the last 60 days. Confirm availability with the seller.
               </div>
               </div>
             )}
@@ -363,8 +323,8 @@ function embebedVideoUrl(videoURL: string) {
                         <p className={styles.info_field}> {bikeBrand && bikeBrand?.length > 0 && bikeBrand[0].brandName} </p>
                       </td>
                       <td>
-                        <p className={styles.info_field}> <b> Bike CC  </b> </p>
-                        <p className={styles.info_field}> {bikeDetail.cc}</p>
+                        <p className={styles.info_field}> <b> {bikeDetail.powerType === 'electric' ? 'Motor power (W)' : 'Bike CC'} </b> </p>
+                        <p className={styles.info_field}> {bikeDetail.powerType === 'electric' ? bikeDetail.motorPowerW || 'Not provided' : bikeDetail.cc || 'Not provided'}</p>
                       </td>
                     </tr>
                   </tbody>
@@ -375,10 +335,10 @@ function embebedVideoUrl(videoURL: string) {
                   <tbody>
                     <tr >
                       <td className={styles.info_field_two}> <b> Location </b> </td>
-                      <td className={styles.info_field_two}> {bikeCity && bikeCity.length > 0 && bikeCity[0].city_name} </td>
+                      <td className={styles.info_field_two}> {cityName} </td>
 
-                      <td className={styles.info_field_two}> <b> Posted On </b> </td>
-                      <td className={styles.info_field_two}> {'' + bikeDetail?.createdAt?.slice(0, 10)} </td>
+                      <td className={styles.info_field_two}> <b> Last update </b> </td>
+                      <td className={styles.info_field_two}> {formatUsedBikeLastUpdate(bikeDetail?.updatedAt)} </td>
                     </tr>
                     <tr>
                       <td className={styles.info_field_two}> <b> Body Type </b> </td>
@@ -389,9 +349,10 @@ function embebedVideoUrl(videoURL: string) {
                   </tbody>
                 </table>
 
+                <UsedBikeAttributesDetails ad={bikeDetail} />
                 <div className={styles.seller_comments}>
                   <h6 className={styles.bike_dec_title} > Bike Description </h6>
-                  <p className={styles.seller_comments_desc} dangerouslySetInnerHTML={{ __html: bikeDetail.description }} ></p>
+                  <div className={styles.seller_comments_desc} dangerouslySetInnerHTML={{ __html: bikeDetail.description }} />
                 </div>
 
                 <div className={styles.seo_text_box}>
@@ -438,7 +399,9 @@ function embebedVideoUrl(videoURL: string) {
               </div>
 
               <div>
-                <div className={styles.container_two}>
+                <div id="seller-contact" className={styles.container_two} style={{scrollMarginTop:90}}>
+                  {bikeDetail.is_sold ? <p role="status">This bike has been sold.</p> : bikeDetail.expiresAt && new Date(bikeDetail.expiresAt).getTime() <= Date.now() ? <p role="status">This ad has expired. Browse current listings below.</p> : null}
+                  <ReportAd id={bikeDetail.id}/>
                   <h2 className={styles.price_text} >{formatUsedBikePrice(bikeDetail.price)}</h2>
                   <hr />
                   <p className={styles.sellerName}> Seller Name: {bikeDetail.sellerName} </p>
@@ -452,7 +415,7 @@ function embebedVideoUrl(videoURL: string) {
 
                 <div className={styles.container_four}>
                   <div className={styles.transaction}>
-                    <h1 className={styles.tranc_text}>Instructions for Seller & Buyer</h1>
+                    <h2 className={styles.tranc_text}>Instructions for Seller & Buyer</h2>
                     <ol>
                       <li> ebike.pk is not responsible for the authenticity/clearance of any motorcycle or its documents.</li>
                       <li> Kindly Verify Motorcycle Papers and get the Clearance from RELEVANT AUTHORITY OF YOUR PROVINCE before finalizing the deal. </li>

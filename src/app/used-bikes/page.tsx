@@ -1,7 +1,13 @@
+import {resolveFilterRouting} from './filter-routing';
+import {getBrowsePages} from './browse-data';
+import {matchingBrowseUrl} from '@/ebikeWeb/utils/usedBikeBrowse';
+import { parseUsedBikeFilters, hasUsedBikeFilters, usedBikeFilterUrl } from '@/ebikeWeb/utils/usedBikeFilters';
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { sortUsedBikeAdsNewestFirst } from '@/ebikeWeb/utils/usedBikeSorting';
 import { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
-import { getCustomBikeAd } from "@/ebikeWeb/functions/globalFuntions";
+import { notFound, redirect, permanentRedirect } from 'next/navigation'
+import { getPublicUsedBikeListing } from './listing-data';
+import { cloudinaryLoader } from '@/genericFunctions/geneFunc';
 import { resolveClassifiedShareImage, SITE_URL, slugify } from '@/app/metadata-utils';
 import UsedBikesPageContent from './UsedBikesPageContent';
 
@@ -37,7 +43,7 @@ const usedBikeSeoLinks = [
   { label: "Suzuki used bikes", href: "/used-bikes/bike-by-brand/suzuki/6" },
   { label: "Yamaha used bikes", href: "/used-bikes/bike-by-brand/yamaha/7" },
   { label: "United used bikes", href: "/used-bikes/bike-by-brand/united/8" },
-  { label: "Road Prince used bikes", href: "/used-bikes/bike-by-brand/road_prince/19" },
+  { label: "Road Prince used bikes", href: "/used-bikes/bike-by-brand/road-prince/19" },
   { label: "70cc used bikes", href: "/used-bikes/bike-by-cc/70/1" },
   { label: "100cc used bikes", href: "/used-bikes/bike-by-cc/100/1" },
   { label: "125cc used bikes", href: "/used-bikes/bike-by-cc/125/1" },
@@ -45,13 +51,6 @@ const usedBikeSeoLinks = [
   { label: "200cc used bikes", href: "/used-bikes/bike-by-cc/200/1" },
   { label: "Sell a used bike", href: "/used-bikes/sell-used-bike" }
 ];
-const usedBikeQualityRequest = {
-  approved_only: true,
-  exclude_sold: true,
-  require_image: true,
-  sort_by: "createdAt",
-  sort_order: "desc"
-};
 const usedBikeFaqs = [
   {
     question: "Where can I find a used bike for sale in Pakistan?",
@@ -75,7 +74,10 @@ const usedBikeFaqs = [
   }
 ];
 
-type UsedBikeSearchParams = { page?: string | string[] };
+type UsedBikeSearchParams = Record<string, string | string[] | undefined>;
+async function readFilters(params?: UsedBikeSearchParams) {
+  try { return await resolveFilterRouting(params || {}); } catch(error) { if(/^(Invalid|Unknown|Conflicting|Select|Minimum)/.test(String((error as any)?.message||'')))notFound();throw error; }
+}
 
 function getPageNumber(value?: string | string[]) {
   const rawValue = Array.isArray(value) ? value[0] : value;
@@ -89,8 +91,8 @@ function getPageNumber(value?: string | string[]) {
   };
 }
 
-function getUsedBikePageUrl(page: number) {
-  return page > 1 ? `${usedBikeCanonical}?page=${page}` : usedBikeCanonical;
+function getUsedBikePageUrl(page: number, filters: Record<string,any> = {}, slugs = {}) {
+  return `${SITE_URL}${usedBikeFilterUrl(filters, page, slugs)}`;
 }
 
 export const dynamic = "force-dynamic";
@@ -103,7 +105,7 @@ function hasQualityUsedBikeData(bike: any) {
 function normalizeUsedBikeResponse(response: any) {
   return {
     ...(response || {}),
-    data: Array.isArray(response?.data) ? sortUsedBikeAdsNewestFirst(response.data.filter(hasQualityUsedBikeData)) : []
+    data: Array.isArray(response?.data) ? response.data.filter(hasQualityUsedBikeData) : []
   };
 }
 
@@ -114,7 +116,9 @@ export async function generateMetadata(
   const requestedPage = getPageNumber(resolvedSearchParams?.page);
   const page = requestedPage.isInvalid ? 1 : requestedPage.page;
   const pageTitle = page > 1 ? `${usedBikeTitle.split(" | ")[0]} - Page ${page} | ebike.pk` : usedBikeTitle;
-  const canonicalUrl = getUsedBikePageUrl(page);
+  const {filters,slugs} = await readFilters(resolvedSearchParams);
+  const filtered = hasUsedBikeFilters(filters);
+  const canonicalUrl = getUsedBikePageUrl(page, filters, slugs);
  
   return {
     title: pageTitle,
@@ -137,10 +141,10 @@ export async function generateMetadata(
       canonical: canonicalUrl,
     },
     robots: {
-      index: !requestedPage.isInvalid,
+      index: !requestedPage.isInvalid && !filtered,
       follow: true,
       googleBot: {
-        index: true,
+        index: !requestedPage.isInvalid && !filtered,
         follow: true,
         "max-image-preview": "large",
         "max-snippet": -1,
@@ -173,9 +177,9 @@ export async function generateMetadata(
   }
 }
 
-function buildUsedBikeListJsonLd(usedBikes: any, page: number) {
+function buildUsedBikeListJsonLd(usedBikes: any, page: number, filters: Record<string,any> = {}, slugs = {}) {
   const bikes = Array.isArray(usedBikes?.data) ? usedBikes.data.filter(hasQualityUsedBikeData).slice(0, 12) : [];
-  const canonicalUrl = getUsedBikePageUrl(page);
+  const canonicalUrl = getUsedBikePageUrl(page, filters, slugs);
   const pageTitle = page > 1 ? `${usedBikeTitle.split(" | ")[0]} - Page ${page} | ebike.pk` : usedBikeTitle;
 
   return {
@@ -227,7 +231,7 @@ function buildUsedBikeListJsonLd(usedBikes: any, page: number) {
         itemListOrder: "https://schema.org/ItemListOrderDescending",
         numberOfItems: bikes.length,
         itemListElement: bikes.map((bike: any, index: number) => {
-          const bikeUrl = `${SITE_URL}/used-bikes/${slugify(bike?.title)}/${bike?.id}`;
+          const bikeUrl = `${SITE_URL}${buildUsedBikePath(bike)}`;
           const price = Number(bike?.price);
 
           return {
@@ -272,34 +276,41 @@ export default async function AllUsedBikes(
   const resolvedSearchParams = searchParams instanceof Promise ? await searchParams : searchParams;
   const requestedPage = getPageNumber(resolvedSearchParams?.page);
 
+  const {filters,slugs} = await readFilters(resolvedSearchParams);
   if (requestedPage.isInvalid || (requestedPage.isExplicit && requestedPage.page === 1)) {
-    redirect(usedBikeCanonical);
+    redirect(getUsedBikePageUrl(1, filters, slugs));
   }
 
-  let obj = {
-    adslimit: 12,
-    page: requestedPage.page,
-    ...usedBikeQualityRequest
-  }
-  let allUsedBike = normalizeUsedBikeResponse(await getCustomBikeAd(obj));
+  const browsePages = await getBrowsePages();
+  const browseUrl=matchingBrowseUrl(filters,Array.isArray(browsePages)?browsePages:[]);
+  if(browseUrl)redirect(browseUrl+(requestedPage.page>1?'?page='+requestedPage.page:''));
+  if ((resolvedSearchParams?.city_filter && Object.keys(slugs.city||{}).length===filters.city_filter?.length) || (resolvedSearchParams?.brand_filter && Object.keys(slugs.brand||{}).length===filters.brand_filter?.length)) permanentRedirect(usedBikeFilterUrl(filters, requestedPage.page, slugs));
+  const browseLinks=(Array.isArray(browsePages)?browsePages:[]).filter((p:any)=>p.indexable).map((p:any)=>({label:`${p.heading} (${p.stats.total})`,href:`/used-bikes/${p.slug}`}));
+  let allUsedBike = normalizeUsedBikeResponse(await getPublicUsedBikeListing(requestedPage.page, filters));
 
-  if (Number(allUsedBike?.pages) > 0 && requestedPage.page > Number(allUsedBike.pages)) {
+  if (requestedPage.page > 1 && requestedPage.page > Math.max(1, Number(allUsedBike?.pages) || 0)) {
     notFound();
   }
 
+  const firstImage = allUsedBike.data[0]?.images?.[0];
   return (
+    <>
+    {firstImage ? <link rel="preload" as="image" href={cloudinaryLoader(firstImage, 400, "auto")} fetchPriority="high" /> : null}
     <UsedBikesPageContent
+      initialFilters={filters}
+      urlSlugs={slugs}
       allUsedBike={allUsedBike}
-      jsonLd={buildUsedBikeListJsonLd(allUsedBike, requestedPage.page)}
+      jsonLd={buildUsedBikeListJsonLd(allUsedBike, requestedPage.page, filters, slugs)}
       listingHeading="Used Bikes for Sale in Pakistan"
-      listingSubheading="Second hand Honda, Yamaha, Suzuki & more"
+      listingSubheading={`${Number(allUsedBike.total||0).toLocaleString("en-PK")} active ads · Second hand Honda, Yamaha, Suzuki & more`}
       seoHeading="Used Bike for Sale in Pakistan on ebike.pk"
       seoIntro="This page is focused on buyers searching for a used bike for sale in Pakistan. Browse active second hand motorcycle listings with price, city, model year, engine CC, photos and seller details so you can compare options before making a call."
       seoSections={usedBikeSeoSections}
-      seoLinks={usedBikeSeoLinks}
+      seoLinks={[...browseLinks,...usedBikeSeoLinks]}
       faqs={usedBikeFaqs}
       hideSidebar
       hidePriceTable
     />
+    </>
   )
 }

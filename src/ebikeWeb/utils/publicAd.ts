@@ -1,3 +1,4 @@
+import { buildUsedBikePath } from './usedBikeUrl';
 import Gconfig from 'globalconfig';
 
 export type PublishedAd = {
@@ -24,8 +25,7 @@ export function getPublicAdLinks(ad: PublishedAd, origin: string) {
     if (phone.startsWith('0092')) phone = phone.slice(2);
     if (phone.startsWith('0')) phone = `92${phone.slice(1)}`;
     if (/^3\d{9}$/.test(phone)) phone = `92${phone}`;
-    const slug = encodeURIComponent(ad.title.toLowerCase().replaceAll(' ', '-'));
-    const adUrl = `${origin.replace(/\/$/, '')}/used-bikes/${slug}/${ad.id}`;
+    const adUrl = `${origin.replace(/\/$/, '')}${buildUsedBikePath(ad)}`;
     const message = `Assalam o Alaikum! Aap ka ad ebike.pk par publish ho gaya hai.\n${ad.title}\n${adUrl}`;
     return {
         adUrl,

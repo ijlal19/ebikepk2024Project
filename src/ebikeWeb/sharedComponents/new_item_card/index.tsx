@@ -1,3 +1,4 @@
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
 import React from 'react';
 import styles from './index.module.scss';
@@ -83,9 +84,7 @@ const UsedBikeCard = ({ props }: any) => {
         }
     }
     const GetHref = (val: any) => {
-        let title = val.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        return `/used-bikes/${urlTitle}/${val.id}`
+        return buildUsedBikePath(val)
     }
     return (
         <div className={styles.main}>

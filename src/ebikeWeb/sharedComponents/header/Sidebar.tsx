@@ -25,6 +25,8 @@ type Props = {
 const menu = [
     { label: 'Buy & Sell Bikes', icon: SellOutlined, children: [
         { label: 'Find Used Bikes', url: '/used-bikes', icon: Search },
+        { label: 'Used Electric Bikes', url: '/used-bikes/electric-bikes', icon: Search },
+        { label: 'Bikes Under PKR 50,000', url: '/used-bikes/under-50000', icon: Search },
         { label: 'Sell Your Bike', url: '/used-bikes/sell-used-bike', icon: AddCircleOutline, requiresLogin: true },
     ] },
     { label: 'New Bikes', url: '/new-bikes', icon: TwoWheelerOutlined },

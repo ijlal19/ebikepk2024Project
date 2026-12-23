@@ -1,4 +1,5 @@
 'use client';
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import { EmailIcon, EmailShareButton, FacebookIcon, FacebookShareButton, LinkedinIcon, LinkedinShareButton, PinterestIcon, PinterestShareButton, PinterestShareCount, TwitterIcon, TwitterShareButton } from 'next-share';
 import { getAllBlog, getAllFeaturedBike, getdealerData, getnewBikeData, getPostBlogcomment, getSingleBlogData, incrementBlogViews } from '@/ebikeWeb/functions/globalFuntions';
 import { Box, Grid, useMediaQuery, Typography, Avatar, Fab, Button, Link } from '@mui/material';
@@ -197,11 +198,7 @@ const BlogDetails = () => {
   }
 
   const handletrendingRoute = (e: any) => {
-    var title = e.title;
-    title = title.replace(/\s+/g, '-');
-    var lowerTitle = title.toLowerCase();
-    lowerTitle = '' + lowerTitle.replaceAll("?", "")
-    router.push(`/used-bikes/${lowerTitle}/${e?.id}`);
+    router.push(buildUsedBikePath(e));
   };
 
   const handleRoute = (blogInfo: any) => {

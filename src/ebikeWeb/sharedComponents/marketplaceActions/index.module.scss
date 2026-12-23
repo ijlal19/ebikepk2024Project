@@ -1,0 +1,23 @@
+.actions {
+ margin:12px 0; font-size:14px; line-height:1.5;
+ button{font:inherit;border:1px solid #1765a5;background:white;color:#1765a5;border-radius:5px;padding:9px 12px;min-height:42px;margin:4px;cursor:pointer}
+ button:disabled{opacity:.5;cursor:wait}
+ form{max-width:520px;padding:14px;border:1px solid #dce2e8;border-radius:6px;background:white;color:#263238;text-align:left}
+ label{display:flex;flex-direction:column;gap:6px}
+ input,textarea{font:inherit;border:1px solid #9baec3;border-radius:4px;padding:10px;box-sizing:border-box;width:100%;max-width:100%}
+ textarea{min-height:90px}
+ p{margin:8px 0}
+ a{color:#1765a5}
+}
+.saveSearch{position:relative;flex-shrink:0}
+.saveTrigger{font:inherit;font-size:12px;font-weight:650;padding:10px 15px;min-height:42px;border:1px solid #cbdbea;background:#fff;color:#27669e;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;svg{font-size:19px}&:hover{background:#f4f8fd;border-color:#8bb7dd}&:focus-visible{outline:3px solid #b9d9f7;outline-offset:3px}}
+.success{font-size:11px;line-height:1.5;color:#22724d;margin:7px 0 0;max-width:220px;text-align:left}
+.saveDialog{font-family:Arial,Helvetica,sans-serif;border-radius:18px!important;box-shadow:0 24px 90px rgba(18,42,65,.2)!important;margin:20px!important;
+ form{color:#223c56;font-family:inherit}
+ .dialogTitle{display:flex;justify-content:space-between;align-items:center;padding:24px 24px 12px;.bell{display:grid;place-items:center;width:48px;height:48px;border-radius:13px;background:#edf6ff;color:#1972c6;svg{font-size:26px}}button{color:#8b9aab}}
+ .dialogBody{padding:8px 26px 16px;h2{font-size:23px;line-height:1.35;margin:0 0 11px;letter-spacing:-.5px;font-weight:700}p{font-size:13px;line-height:1.7;color:#7d8ca0;margin:0 0 25px}label{display:block;font-size:12px;font-weight:650;margin-bottom:8px;color:#47617a}input{box-sizing:border-box;width:100%;border:1px solid #ccd9e7;border-radius:8px;height:46px;padding:10px 12px;font:inherit;font-size:13px;outline:none;&:focus{border-color:#65a2d8;box-shadow:0 0 0 3px #ebf4fd}&::placeholder{color:#9eabba}}}
+ .alertNote{margin-top:16px;padding:12px;border-radius:8px;background:#f5f8fc;display:flex;gap:9px;align-items:flex-start;color:#7a8b9d;font-size:11px;line-height:1.65;svg{font-size:18px;color:#73a2cc;flex-shrink:0}}
+ .dialogActions{padding:18px 26px 24px;gap:8px;border-top:1px solid #edf1f6;button{border:1px solid #dce5ee;background:white;color:#6c8097;padding:11px 15px;border-radius:8px;font:inherit;font-size:12px;cursor:pointer;font-weight:600;&.primary{background:#1972c6;color:white;border-color:#1972c6}&:disabled{opacity:.5;cursor:not-allowed}&:focus-visible{outline:3px solid #b9d9f7;outline-offset:3px}}}
+ .dialogBody .dialogError{color:#b34646;background:#fff3f3;font-size:12px;padding:10px 12px;border-radius:7px;margin:14px 0 0}
+}
+@media(max-width:600px){.saveTrigger{padding:9px 11px;font-size:11px;min-height:38px;svg{font-size:17px}}.saveDialog .dialogBody h2{font-size:21px}.saveDialog .dialogActions{padding:16px 20px;button{font-size:11px;padding:10px 12px}}}

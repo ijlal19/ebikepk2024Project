@@ -380,112 +380,27 @@
     display: flex;
     flex-direction: column;
     font-family: sans-serif;
-    background-color: white;
+    background-color: #f6f8fb;
 
-    .page_header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 20px 30px;
-        flex-wrap: wrap;
-        box-sizing: border-box;
-
-        .used_bike_summary {
-            display: flex;
-            align-items: stretch;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        .summary_card {
-            min-width: 132px;
-            padding: 12px 14px;
-            border-radius: 14px;
-            border: 1px solid #d9e2ec;
-            background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .summary_label {
-            font-size: 11px;
-            font-family: 'LatoBold';
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: #64748b;
-        }
-
-        .summary_value {
-            font-size: 24px;
-            line-height: 1;
-            color: #0f172a;
-            font-family: 'LatoBold';
-        }
-
-        .input_box {
-            display: flex;
-            flex-direction: row;
-            border-radius: 14px;
-            border: 1px solid #cbd5e1;
-            background-color: #fff;
-            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
-
-            .input {
-                width: 280px;
-                min-width: 100px;
-                max-width: 100%;
-                border-radius: 14px 0 0 14px;
-                padding: 12px 14px !important;
-                outline: none;
-                border: none;
-                font-size: 14px;
-            }
-
-            .btn {
-                cursor: pointer;
-                border-top-right-radius: 14px;
-                border-bottom-right-radius: 14px;
-                border: none;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                transition: all .5s ease;
-                background: #f8fafc;
-                min-width: 46px;
-
-                .icon {
-                    border-radius: 5px;
-                    font-size: 22px;
-                    color: #0f172a;
-                }
-
-                &:hover {
-                    background-color: #e2e8f0;
-                }
-            }
-        }
-
-        .add_new_btn {
-            color: white;
-            border-radius: 5px;
-            padding: 5px 10px;
-            visibility: hidden;
-            width: 100px;
-            font-size: 14px;
-            background-color: #1976d2;
-            border: 1px solid #1976d2;
-            cursor: pointer;
-            font-family: 'LatoBold';
-            text-transform: uppercase;
-            transition: all .5s ease;
-
-            &:hover {
-                box-shadow: 0px 0px 10px rgba(156, 155, 155, 0.797);
-            }
-        }
+    .page_header{display:block;padding:26px 24px 18px;box-sizing:border-box;min-width:0;}
+    .workspaceHeading{margin-bottom:20px;h1{font-size:25px;letter-spacing:-.5px;line-height:1.3;color:#17324f;margin:4px 0 8px;font-weight:700}p{font-size:12px;color:#738398;line-height:1.6;margin:0}p.workspaceEyebrow{font-size:9px;letter-spacing:1.7px;font-weight:700;color:#6485a8}}
+    .used_bike_summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:20px;}
+    .summary_card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px;border:1px solid #e0e7ef;border-radius:12px;background:#fff;min-width:0;box-shadow:0 2px 8px rgba(24,50,79,.025)}
+    .summary_label{font-size:11px;font-weight:600;letter-spacing:.3px;color:#76869a;line-height:1.5}
+    .summary_value{font-size:27px;line-height:1;color:#183754;font-weight:700}
+    .managementToolbar{display:flex;align-items:center;gap:12px;padding:16px;background:#fff;border:1px solid #e0e7ef;border-radius:12px;}
+    .page_header .input_box{display:flex;align-items:center;gap:9px;border:1px solid #dce5ef;border-radius:8px;background:#f9fbfd;flex:1;min-width:160px;box-shadow:none;padding:0 12px;.searchIcon{font-size:20px;color:#8a9eb4;flex-shrink:0}.input{border:0;outline:none;background:transparent;min-width:0;width:100%;height:42px;padding:8px 0!important;font-size:12px;color:#29445e;border-radius:0;box-sizing:border-box;&::placeholder{color:#98a7b7}}&:focus-within{border-color:#80b3df;box-shadow:0 0 0 3px #edf5fd}}
+    .missingFilter{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;border:1px solid #e1e8f0;background:#fff;border-radius:8px;font-size:12px;color:#5d7188;white-space:nowrap;cursor:pointer;box-sizing:border-box;input{width:16px;height:16px;accent-color:#1976d2;margin:0;cursor:pointer;flex-shrink:0}}
+    .missingFilterActive{border-color:#a5c8e7;background:#eff7ff;color:#1a67a8;}
+    .loadOlderButton{display:inline-flex;align-items:center;justify-content:center;min-height:42px;border:1px solid #c8dcee;border-radius:8px;background:#edf5fd;color:#246ba8;font-size:12px;font-weight:600;padding:0 15px;white-space:nowrap;cursor:pointer;transition:background .15s;&:hover{background:#deedfb}&:disabled{opacity:.6;cursor:wait}}
+    .listingMeta{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:15px;min-height:32px;p{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0;font-size:11px;line-height:1.7;color:#94a1b1;strong{color:#60758c;font-weight:600}}nav{flex-shrink:0}}
+    .big_container{min-width:0;width:100%;box-sizing:border-box;}
+    .table_scroll{box-shadow:none;border-radius:12px;max-width:100%;}
+    .page_header button:focus-visible,.page_header input:focus-visible{outline:3px solid #a9cff0;outline-offset:2px}
+    @media(max-width:1050px){.managementToolbar{flex-wrap:wrap}.page_header .input_box{flex-basis:100%}.missingFilter{flex:1}.listingMeta p{max-width:350px}}
+    @media(max-width:600px){
+      >div:first-child{flex-wrap:wrap;gap:12px;>img{width:90px;height:auto;object-fit:contain}>div:nth-child(2){order:3;width:100%;overflow-x:auto;justify-content:flex-start;min-width:0;flex-shrink:1}>div:last-child{margin-left:auto}}
+      .page_header{padding:20px 12px 12px}.workspaceHeading{margin-bottom:16px;h1{font-size:23px}p{font-size:11px}}.used_bike_summary{gap:8px;margin-bottom:14px}.summary_card{flex-direction:column;align-items:flex-start;padding:13px 10px;gap:9px}.summary_label{font-size:10px;min-height:30px;letter-spacing:0}.summary_value{font-size:24px}.managementToolbar{padding:11px;gap:10px}.page_header .input_box{width:100%;min-width:0;.input{font-size:11px}}.missingFilter{padding:0 8px;font-size:11px}.loadOlderButton{padding:0 10px;font-size:11px}.listingMeta{align-items:flex-start;flex-direction:column;gap:10px;margin-top:12px;p{font-size:10px;display:block;span{display:block}}nav{align-self:flex-end}}
     }
 
     .pagination_btm {
@@ -4426,3 +4341,5 @@
     font-size: 20px;
     font-family: "Lato";
 }
+
+.loadError{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px;padding:14px 18px;background:#fff3f3;border:1px solid #efc9c9;border-radius:8px;color:#9d3030;font-size:14px;button{flex-shrink:0;border:1px solid #c9dceb;border-radius:6px;background:#fff;color:#1765a5;padding:8px 14px;cursor:pointer;&:disabled{opacity:.5}}}

@@ -1,3 +1,4 @@
+import {marketplaceClient} from '@/ebikeWeb/utils/marketplaceClient';
 import { BrandArr } from '@/ebikeWeb/constants/globalData';
 import Gconfig from 'globalconfig'
 const jsCookie = require('js-cookie');
@@ -141,17 +142,7 @@ function DeleteNewBikeById(id: any) {
 
 /////////////////////////////////////// USED BIKE FUNCTIONS //////////////////////////////////////////////
 function getCustomBikeAd(obj: any) {
-    return fetch(Gconfig.ebikeApi + `classified/get-custom-ads`, {
-        // return fetch(`http://localhostj:4001/api/classified/get-custom-ads`, {
-        method: 'POST',
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(obj)
-    }).then(response => response.json()).then(data => {
-        return data
-    })
-        .catch((err) => {
-            return err
-        })
+    return marketplaceClient('admin/used-bike-listings', 'POST', obj, true);
 }
 
 function DeleteUsedBikeById(id: any) {
@@ -195,30 +186,19 @@ function getSinglebikesDetail(id: any) {
     })
 }
 
-function UpdateUsedBikeById(id: any, payload: any) {
-    let resStatus = -1
-    return fetch(Gconfig.ebikeApi + `classified/update-classified/${id}`, {
-        method: 'PUT',
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-    })
-        .then(response => {
-            resStatus = response.status
-            response.json()
-        })
-        .then(data => {
-            if (resStatus == 204) {
-                return { success: true }
-            }
-            else {
-                return { success: false }
-            }
-        })
-        .catch((err) => {
-            console.log(err);
+async function UpdateUsedBikeById(id: any, payload: any) {
+    try {
+        const response = await fetch(Gconfig.ebikeApi + `classified/update-classified/${id}`, {
+            method: 'PUT',
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
         });
+        if (response.status === 204) return { success: true };
+        const data = await response.json();
+        return { success: response.ok, message: data.message || data.error || data.info };
+    } catch {
+        return { success: false, message: 'Unable to update the ad. Please try again.' };
+    }
 }
 
 function ChangeFeatured(id: any, payload: any) {

@@ -1,4 +1,5 @@
 'use client'
+import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
 import {getBrandFromId, getCityFromId, getdatabycitybrand } from "@/ebikeWeb/functions/globalFuntions";
 import { Box, Button, Grid, Link, Typography, useMediaQuery } from '@mui/material';
 import { CityArr, BrandArr, YearArr } from "@/ebikeWeb/constants/globalData";
@@ -40,9 +41,7 @@ const AllUsedBike = () => {
     }
 
     function goToDetailPage(val: any) {
-        let title = val.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        router.push(`/used-bikes/${urlTitle}/${val.id}`)
+        router.push(buildUsedBikePath(val))
     }
 
 
@@ -50,9 +49,7 @@ const AllUsedBike = () => {
         let brand = getBrandFromId(val?.brandId, BrandArr)
         let city = getCityFromId(val?.cityId, CityArr)
         let year = getCityFromId(val?.yearId, YearArr)
-        let title = val.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        let href = `/used-bikes/${urlTitle}/${val.id}`
+        let href = buildUsedBikePath(val)
 
 
         return (
@@ -109,9 +106,7 @@ const AllUsedBike = () => {
         let brand = getBrandFromId(val?.brandId, BrandArr)
         let city = getCityFromId(val?.cityId, CityArr)
         let year = getCityFromId(val?.yearId, YearArr)
-        let title = val.title
-        let urlTitle = '' + title.toLowerCase().replaceAll(' ', '-')
-        let href = `/used-bikes/${urlTitle}/${val.id}`
+        let href = buildUsedBikePath(val)
 
         return (
             <Link

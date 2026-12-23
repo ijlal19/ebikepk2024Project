@@ -15,6 +15,8 @@ export default function BuyandSell({ props }: any) {
 
   const buysellarr = [
     { label: 'Find Used Bikes', url: '/used-bikes', isLoginReq: false },
+    { label: 'Used Electric Bikes', url: '/used-bikes/electric-bikes', isLoginReq: false },
+    { label: 'Bikes Under PKR 50,000', url: '/used-bikes/under-50000', isLoginReq: false },
     { label: 'Sell Your Bike', url: '/used-bikes/sell-used-bike' , isLoginReq: true }
   ]
 
