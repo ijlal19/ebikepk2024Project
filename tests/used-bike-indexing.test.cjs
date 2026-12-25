@@ -18,7 +18,7 @@ function load(file, dependencies = {}, globals = {}) {
 }
 const specs = require('../src/ebikeWeb/utils/usedBikeSpecs.json');
 const attributes = load('src/ebikeWeb/utils/usedBikeAttributes.ts', { './usedBikeSpecs.json': specs });
-const attributeDetails = load('src/ebikeWeb/sharedComponents/usedBikeAttributes/details.tsx', { '@/ebikeWeb/constants/globalData': { CityArr: [] }, '@/ebikeWeb/utils/usedBikeAttributes': attributes }).default;
+const attributeDetails = load('src/ebikeWeb/sharedComponents/usedBikeAttributes/details.tsx', { '@/ebikeWeb/constants/globalData': { CityArr: [] }, '@/ebikeWeb/utils/usedBikeAttributes': attributes, './details.module.scss': {} }).default;
 const urls = load('src/ebikeWeb/utils/usedBikeUrl.ts');
 const ad = { id: 9707, title: ' RX115 Restored ', price: '500000', mobileNumber: 3001234567,
   cityId: 1, brandId: 7, yearId: 1, cc: 115, createdAt: '2026-12-18T06:00:00Z',
@@ -33,6 +33,7 @@ function route(fetcher = async () => ({ ok: true, status: 200, json: async () =>
   return load('src/app/used-bikes/[slug]/[id]/page.tsx', {
     '../../collection-page':{resolveBrowse:()=>{require('next/navigation').notFound();}},'../../listing-data':{getPublicUsedBikeListing:async()=>({data:[]})},
     react: { ...React, cache: fn => fn }, globalconfig: { ebikeApi: 'https://api.example/' },
+    '@/ebikeWeb/utils/usedBikeAvailability': load('src/ebikeWeb/utils/usedBikeAvailability.ts'),
     '@/ebikeWeb/utils/usedBikeUrl': urls,
     '@/ebikeWeb/utils/usedBikeAttributes': attributes,
     '@/ebikeWeb/pageLayouts/used-bike/index': () => null,
@@ -135,6 +136,7 @@ test('ad title, price, description and location render without JavaScript or cli
   const empty = () => null;
   const dependencies = {
     '@/ebikeWeb/sharedComponents/marketplaceActions':{ReportAd:empty},
+    '@/ebikeWeb/utils/usedBikeAvailability': load('src/ebikeWeb/utils/usedBikeAvailability.ts'),
     '@/ebikeWeb/utils/usedBikeDate': load('src/ebikeWeb/utils/usedBikeDate.ts', {}),
     react: React, '@/ebikeWeb/functions/globalFuntions': lookup,
     '@/ebikeWeb/sharedComponents/usedBikeAttributes/details': attributeDetails,
@@ -157,4 +159,19 @@ test('ad title, price, description and location render without JavaScript or cli
   assert.ok(html.includes('Last update'));
   assert.ok(!html.includes('Posted On'));
   assert.ok(!html.includes('was posted'));
+});
+
+test('old unconfirmed ads keep their canonical URL and remain indexable with complete approved content', async () => {
+  const old = { ...ad, isApproved: true, is_sold: false, createdAt: '2020-01-01', updatedAt: '2026-12-25', lastConfirmedAt: '2020-01-01', expiresAt: '2020-03-01' };
+  const r = route(async () => ({ ok: true, status: 200, json: async () => ({ add: old }) }));
+  const meta = await r.generateMetadata({ params });
+  assert.equal(meta.robots.index, true); assert.equal(meta.robots.googleBot.index, true);
+  assert.equal(meta.alternates.canonical, 'https://www.ebike.pk' + expected);
+});
+test('sold and photo-less ad details still use noindex regardless of confirmation recency', async () => {
+  for (const changes of [{ is_sold: true }, { images: [] }, { images: ['   '] }]) {
+    const record = { ...ad, isApproved: true, lastConfirmedAt: '2026-12-25', ...changes };
+    const meta = await route(async () => ({ ok: true, status: 200, json: async () => ({ add: record }) })).generateMetadata({ params });
+    assert.equal(meta.robots.index, false); assert.equal(meta.robots.follow, true);
+  }
 });

@@ -18,7 +18,7 @@ const usedBikeOgImage = `${SITE_URL}/ebikelogo.png`;
 const usedBikeSeoSections = [
   {
     heading: "Find the right used bike before you call",
-    body: "A good used bike search starts with the details buyers actually compare: asking price, model year, registration city, engine CC, photos, condition and seller information. This page brings active used motorcycle ads together so buyers can shortlist options before contacting a seller."
+    body: "A good used bike search starts with the details buyers actually compare: asking price, model year, registration city, engine CC, photos, condition and seller information. This page brings used motorcycle ads together with active ads first so buyers can shortlist options before contacting a seller."
   },
   {
     heading: "Compare second hand bike prices in Pakistan",
@@ -227,7 +227,7 @@ function buildUsedBikeListJsonLd(usedBikes: any, page: number, filters: Record<s
       {
         "@type": "ItemList",
         "@id": `${canonicalUrl}#itemlist`,
-        name: "Latest used bike ads for sale in Pakistan",
+        name: "Used bike ads in Pakistan — active listings first",
         itemListOrder: "https://schema.org/ItemListOrderDescending",
         numberOfItems: bikes.length,
         itemListElement: bikes.map((bike: any, index: number) => {
@@ -302,9 +302,9 @@ export default async function AllUsedBikes(
       allUsedBike={allUsedBike}
       jsonLd={buildUsedBikeListJsonLd(allUsedBike, requestedPage.page, filters, slugs)}
       listingHeading="Used Bikes for Sale in Pakistan"
-      listingSubheading={`${Number(allUsedBike.total||0).toLocaleString("en-PK")} active ads · Second hand Honda, Yamaha, Suzuki & more`}
+      listingSubheading={`${Number(allUsedBike.total||0).toLocaleString("en-PK")} ads · Active ads first, older ads clearly marked`}
       seoHeading="Used Bike for Sale in Pakistan on ebike.pk"
-      seoIntro="This page is focused on buyers searching for a used bike for sale in Pakistan. Browse active second hand motorcycle listings with price, city, model year, engine CC, photos and seller details so you can compare options before making a call."
+      seoIntro="This page is focused on buyers searching for a used bike for sale in Pakistan. Browse second hand motorcycle listings with active ads first with price, city, model year, engine CC, photos and seller details so you can compare options before making a call."
       seoSections={usedBikeSeoSections}
       seoLinks={[...browseLinks,...usedBikeSeoLinks]}
       faqs={usedBikeFaqs}

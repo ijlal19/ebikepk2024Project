@@ -46,8 +46,11 @@ The migration seeds budget/power/body pages and a small initial model set for Ho
 - Added details: catalogue model, body type, colour, assembly, seller type, starting, documents, ownership, charger included, battery warranty, battery age and charging time.
 - Changing brand clears the selected model. Catalogue models must belong to the actual ad brand; validated model names are stored consistently. Unknown free-text models remain supported.
 - Areas remain city-scoped suggestions/free text, not an exhaustive national neighbourhood library.
-- New ads get a 60-day availability window. Existing ads retain NULL expiry until explicitly confirmed. Renewal never changes `createdAt`, approval or sold status.
-- Owners/admins can confirm an unsold ad is still available for another 60 days. Sold ads cannot be renewed. Expired/sold ads leave public result lists and ad sitemaps; their detail pages display status and use noindex.
+- New ads get a 90-day availability window. Existing ads are not bulk renewed; NULL expiry remains unchanged until staff explicitly confirm availability.
+- Panel staff call the seller and use **Availability & sold status** in Edit Classified Ad. Confirm availability sets server-generated `lastConfirmedAt`, a 90-day `expiresAt`, and `is_sold: false`; this is also the explicit recovery action for an incorrectly sold ad. Mark as sold sets `is_sold: true` without inventing a new availability confirmation date. Both actions save immediately and update the displayed status without discarding unsaved form details. Neither changes the ad ID, title, URL, creation date or approval.
+- `POST /api/admin/used-bike-listings/:id/availability` accepts only a boolean `available`, requires JWT authentication and persisted panel access, and ignores caller-supplied dates/status/identity fields. The legacy renewal endpoint now requires panel access too and uses 90 days; sellers see status in My Ads without a self-confirmation button. Generic detail edits cannot write `lastConfirmedAt`, `expiresAt` or `is_sold`.
+- After 90 days without confirmation, unsold ads remain in the same listing after active ads, with an availability-unconfirmed badge. SQL applies this ordering before pagination, including filters and curated categories. The former `/used-bikes/older-ads` URL permanently redirects to `/used-bikes`; approved, pictured individual ads keep their full content, original canonical URL, HTTP 200 and indexability. Age alone does not remove them from ad sitemaps. Sold ads leave the combined public listing and ad sitemaps and use noindex on their detail pages. See `used-bike-freshness.md` for SQL scope and legacy date handling.
+- Deploy the backend routes before or together with the frontend buttons. No new database columns or bulk timestamp changes are required. Public caches can take up to 60 seconds to reflect an action.
 - Related ads render in the server HTML, exclude the current ad and follow power/model/brand/vehicle constraints and public availability rules.
 
 ## Saved searches
@@ -58,14 +61,14 @@ Saving a search explicitly enables **in-app** new-ad notifications in **My Ads**
 
 `/sitemap.xml` keeps core/new-bike/content routes and eligible used-bike categories. It no longer expands every brand×year×city combination or truncates ad coverage at 500.
 
-`/used-bike-sitemaps.xml` is a sitemap index, declared in robots.txt. `/used-bike-sitemap/0`, `/used-bike-sitemap/1`, etc. partition ads into ID ranges of 10,000, with bounded cursor reads of 500 records. Only approved, unsold, unexpired ads with photos are included. Dates come from stored timestamps; API failures return 503 rather than a fabricated successful empty shard.
+`/used-bike-sitemaps.xml` is a sitemap index, declared in robots.txt. `/used-bike-sitemap/0`, `/used-bike-sitemap/1`, etc. partition ads into ID ranges of 10,000, with bounded cursor reads of 500 records. Approved, unsold ads with photos are included regardless of age; category pages still require useful matching inventory. Dates come from stored timestamps; API failures return 503 rather than a fabricated successful empty shard.
 
 ## Verification and launch acceptance
 
 - Frontend: `node --test tests/*.test.cjs`, `npm run build`.
 - Backend: `node --test test/unit/used-bike-listing.test.cjs test/unit/used-bike-attributes.test.cjs test/unit/used-bike-marketplace.test.cjs`.
 - Browser QA uses local fixture API responses and intercepts all publishing/admin writes. It covers budget/model city URLs, SSR canonicals, legacy redirects, pagination, sitemap index/shard, category save, verified backfill, optional ad editing and saving a search.
-- Recheck real staging minimal ad creation (petrol and electric), admin save/reopen, catalogue/brand mismatch rejection, noindex below threshold, sold/expired exclusion, unauthorized renewal and another user's saved-search denial.
+- Recheck real staging minimal ad creation (petrol and electric), admin save/reopen, catalogue/brand mismatch rejection, noindex below threshold, sold exclusion, active/unconfirmed partitioning, old-ad indexability, unauthorized renewal and another user's saved-search denial.
 - Measure actual production mobile performance and Search Console indexing after deployment; laboratory fixtures cannot establish live Core Web Vitals or a ranking improvement.
 - Compare Pakistan query/page impressions, clicks, CTR and position against a saved pre-launch baseline. Category expansion alone does not establish why the earlier ranking dropped or guarantee top two.
 

@@ -79,7 +79,7 @@ export async function loadCollection(definition: Collection, search: Search = {}
 export async function collectionMetadata(definition: Collection, search: Search = {}): Promise<Metadata> {
     const c = await loadCollection(definition, search);
     const title = `${c.title || c.label}${c.page > 1 ? ' - Page ' + c.page : ''} | ebike.pk`;
-    return { title, description: c.intro || `Compare available ads, seller asking prices, photos, mileage and locations for ${c.label.toLowerCase()} on ebike.pk.`, alternates: { canonical: SITE_URL + c.url }, robots: { index: c.index, follow: true, googleBot: { index: c.index, follow: true, 'max-image-preview': 'large' } }, openGraph: { title, url: SITE_URL + c.url, type: 'website' } };
+    return { title, description: c.intro || `Compare bike ads with active listings first, seller asking prices, photos, mileage and locations for ${c.label.toLowerCase()} on ebike.pk.`, alternates: { canonical: SITE_URL + c.url }, robots: { index: c.index, follow: true, googleBot: { index: c.index, follow: true, 'max-image-preview': 'large' } }, openGraph: { title, url: SITE_URL + c.url, type: 'website' } };
 }
 export async function renderCollection(definition: Collection, search: Search = {}) {
     const c = await loadCollection(definition, search);
@@ -93,15 +93,15 @@ export async function renderCollection(definition: Collection, search: Search = 
     const links = [...cityLinks, { label: 'All used bikes in Pakistan', href: '/used-bikes' }, ...related.map(p => ({ label: `${p.heading} (${p.stats.total})`, href: `/used-bikes/${p.slug}` }))];
     // City extensions are curated by available city inventory in the API, never sitemap permutations.
     const count = Number(c.listing.total || 0);
-    const priceStats = c.stats?.minPrice > 0 ? ` Seller asking prices currently range from PKR ${Number(c.stats.minPrice).toLocaleString('en-PK')} to PKR ${Number(c.stats.maxPrice).toLocaleString('en-PK')}.` : '';
-    const intro = `${count} active ${count === 1 ? 'ad' : 'ads'} match this selection.${priceStats} ${c.intro || 'Compare photos, condition, mileage and registration details where supplied. Contact the seller to confirm availability and inspect the bike before buying.'}`;
+    const priceStats = c.stats?.minPrice > 0 ? ` Listed seller asking prices range from PKR ${Number(c.stats.minPrice).toLocaleString('en-PK')} to PKR ${Number(c.stats.maxPrice).toLocaleString('en-PK')}.` : '';
+    const intro = `${count} ${count === 1 ? 'ad' : 'ads'} match this selection.${priceStats} ${c.intro || 'Compare photos, condition, mileage and registration details where supplied. Contact the seller to confirm availability and inspect the bike before buying.'}`;
     const canonical = SITE_URL + c.url;
     const graph = { '@context': 'https://schema.org', '@graph': [
             { '@type': 'CollectionPage', '@id': canonical + '#page', name: c.label, url: canonical, description: intro, mainEntity: { '@id': canonical + '#list' } },
             { '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', item: SITE_URL }, { name: 'Used Bikes', item: SITE_URL + '/used-bikes' }, { name: c.label, item: SITE_URL + c.path }].map((v, i) => ({ '@type': 'ListItem', position: i + 1, ...v })) },
             { '@type': 'ItemList', '@id': canonical + '#list', numberOfItems: c.listing.data.length, itemListElement: c.listing.data.map((ad: any, i: number) => ({ '@type': 'ListItem', position: (c.page - 1) * 12 + i + 1, url: SITE_URL + buildUsedBikePath(ad), name: ad.title, image: resolveClassifiedShareImage(ad.images) })) }
         ] };
-    return <UsedBikesPageContent allUsedBike={c.listing} initialFilters={c.filters} listingPath={c.path} jsonLd={graph} listingHeading={c.label} listingSubheading={`${count} active ads · Compare seller asking prices`} seoHeading={c.label} seoIntro={intro} seoSections={[
+    return <UsedBikesPageContent allUsedBike={c.listing} initialFilters={c.filters} listingPath={c.path} jsonLd={graph} listingHeading={c.label} listingSubheading={`${count} ads · Compare seller asking prices`} seoHeading={c.label} seoIntro={intro} seoSections={[
             { heading: 'Check the bike before buying', body: c.filters.powerType === 'electric' ? 'Ask about battery age, usable range, charger and warranty. Test a full charge where possible and inspect wiring, brakes and ownership documents.' : 'Inspect the engine, frame, tyres and brakes. Compare mileage and condition, verify ownership documents and allow for repair and transfer costs.' },
             { heading: 'About these listings', body: 'Specifications and condition are supplied by sellers. Missing details remain unknown. Availability and asking prices can change; confirm both with the seller.' }
         ]} seoLinks={links} faqs={[]} hideSidebar hidePriceTable/>;

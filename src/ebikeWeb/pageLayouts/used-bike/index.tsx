@@ -1,9 +1,10 @@
 "use client"
-import {formatUsedBikeLastUpdate,isUsedBikeUpdateStale} from '@/ebikeWeb/utils/usedBikeDate';
+import {usedBikeAvailability} from '@/ebikeWeb/utils/usedBikeAvailability';
+import {formatUsedBikeLastUpdate} from '@/ebikeWeb/utils/usedBikeDate';
 import {ReportAd} from "@/ebikeWeb/sharedComponents/marketplaceActions";
 import UsedBikeAttributesDetails from '@/ebikeWeb/sharedComponents/usedBikeAttributes/details';
-import React, { useState, useEffect } from 'react'
-import { getSinglebikesDetail, getBrandFromId, getCityFromId, getYearFromId, getCustomBikeAd, incrementClassifiedViews } from "@/ebikeWeb/functions/globalFuntions";
+import React, { useState, useEffect, useRef } from 'react'
+import { getSinglebikesDetail, getBrandFromId, getCityFromId, getYearFromId, incrementClassifiedViews } from "@/ebikeWeb/functions/globalFuntions";
 import SwiperCarousels from '@/ebikeWeb/sharedComponents/swiperSlider/index';
 import { CityArr, BrandArr, YearArr } from "@/ebikeWeb/constants/globalData";
 import { numericOnly, formatUsedBikePrice, cloudinaryLoader } from "@/genericFunctions/geneFunc";
@@ -17,20 +18,20 @@ import PhoneIcon from '@mui/icons-material/Phone';
 import ChatIcon from '@mui/icons-material/Chat';
 import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
-import { useMediaQuery } from '@mui/material';
-import { useRouter } from 'next/navigation';
 import styles from "./index.module.scss";
 import watermarkStyles from '@/ebikeWeb/sharedComponents/used-bike-watermark.module.scss';
 import 'swiper/swiper-bundle.css';
 import Data from './data'
 
+const placeholder = 'https://res.cloudinary.com/dtroqldun/image/upload/c_scale,f_auto,h_200,q_auto,w_auto,dpr_auto/v1549082792/ebike-graphics/placeholders/used_bike_default_pic.png';
 const USED_BIKE_VIEW_DEDUP_MS = 10000;
 const usedBikeViewLastHitAt: Record<string, number> = {};
 
 function normalizeAd(ad: any) {
   if (!ad) return {};
-  const mobileNumber = String(ad.mobileNumber || '');
-  return { ...ad, mobileNumber: mobileNumber && !mobileNumber.startsWith('0') ? `0${mobileNumber}` : mobileNumber };
+  const digits = String(ad.mobileNumber || '').replace(/\D/g, '').replace(/^0092/, '92');
+  const mobileNumber = /^92\d{10}$/.test(digits) ? `0${digits.slice(2)}` : /^3\d{9}$/.test(digits) ? `0${digits}` : digits;
+  return { ...ad, mobileNumber };
 }
 
 const getNumericViewCount = (value: any) => {
@@ -63,9 +64,9 @@ function getUsedBikeSlug(value: any) {
 export default function UsedBike({_bikeDetail,_relatedAds}:any) {
 
   const [similarBikeArr, setSimilarBikeArr]: any = useState(_relatedAds||[]);
-  const [similarBrandBikeArr, setSimilarBrandBikeArr]: any = useState([]);
-  const [similarCCBikeArr, setSimilarCCBikeArr]: any = useState([]);
   const [bikeDetail, setBikeDetail]: any = useState(() => normalizeAd(_bikeDetail?.add));
+  const galleryRef = useRef<any>(null);
+  const [activeImage, setActiveImage] = useState(0);
   const [showPhoneNo, setShowPhoneNo] = useState(false);
   const [isLoading, setIsLoading] = useState(!_bikeDetail?.add);
 
@@ -145,32 +146,6 @@ export default function UsedBike({_bikeDetail,_relatedAds}:any) {
   }
 
 
-  // function embebedYoutubeVideoId(videoURL: string) {
-  //   if (videoURL) {
-  //     var url = videoURL;
-  //     if (url.indexOf('short') > -1) {
-  //       let videoUrl = url.replace('shorts', 'embed')
-  //       return videoUrl;
-  //     }
-  //     else if (url.split('https://youtu.be/')[1]) {
-  //       let videoID = url.split('https://youtu.be/')[1]
-  //       let videoUrl = 'https://www.youtube.com/embed/' + videoID
-  //       return videoUrl;
-  //     }
-  //     else if (url.split('https://www.youtube.com/watch?v=')[1]) {
-  //       let videoID = url.split('https://www.youtube.com/watch?v=')[1]
-  //       let videoUrl = 'https://www.youtube.com/embed/' + videoID;
-  //       return videoUrl;
-  //     }
-  //     else {
-  //       return ""
-  //     }
-  //   }
-  //   else {
-  //     return ""
-  //   }
-  // }
-
 function embebedVideoUrl(videoURL: string) {
   if (!videoURL) return "";
 
@@ -212,264 +187,89 @@ function embebedVideoUrl(videoURL: string) {
   let bikeBrand = getBrandFromId(bikeDetail?.brandId, BrandArr)
   let bikeCity = getCityFromId(bikeDetail?.cityId, CityArr)
   let bikeYear = getYearFromId(bikeDetail?.yearId, YearArr)
-  const brandName = bikeBrand && bikeBrand?.length > 0 ? String(bikeBrand[0].brandName || '').replaceAll('_', ' ') : ''
+  const brandName = String(bikeDetail?.bike_brand?.brandName || bikeBrand?.[0]?.brandName || '').replaceAll('_', ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase())
   const cityName = bikeDetail?.city?.city_name || (bikeCity && bikeCity?.length > 0 ? bikeCity[0].city_name : '')
   const cityHref = cityName && bikeDetail?.cityId ? `/used-bikes/bike-by-city/${getUsedBikeSlug(cityName)}/${bikeDetail.cityId}` : ''
   const brandCityHref = brandName && cityName && bikeDetail?.brandId && bikeDetail?.cityId
     ? `/used-bikes/${getUsedBikeSlug(brandName)}-used-bikes-in-${getUsedBikeSlug(cityName)}-city/${bikeDetail.brandId}/${bikeDetail.cityId}`
     : ''
-  const yearName = bikeYear && bikeYear?.length > 0 ? bikeYear[0].year : ''
+  const yearName = bikeDetail?.year?.year || (bikeYear?.length > 0 ? bikeYear[0].year : '')
   const priceText = formatUsedBikePrice(bikeDetail?.price)
 
-  return (
-   !isLoading ? 
-    <>
-      <div style={{ display: bikeDetail?.mobileNumber ? "flex" : "none" }}>
-        <div className={styles.contact_box}>
+  const availability = usedBikeAvailability(bikeDetail);
+  const photos: string[] = Array.isArray(bikeDetail?.images) ? bikeDetail.images.filter(Boolean) : [];
+  const phone = bikeDetail?.mobileNumber || '';
+  const whatsappPhone = phone.replace(/\D/g, '').replace(/^0/, '92');
+  const overview: Array<[string, string]> = [
+    ['Model year', String(yearName || 'Not provided')],
+    ['Brand', brandName || 'Not provided'],
+    ...(bikeDetail.powerType === 'electric' ? [] : [['Engine capacity', bikeDetail.cc ? `${bikeDetail.cc} cc` : 'Not provided'] as [string, string]]),
+    ['Location', cityName || 'Not provided'],
+    ['Last update', formatUsedBikeLastUpdate(bikeDetail.updatedAt)],
+    ['Ad ID', String(bikeDetail.id || '')],
+  ];
+  const video = embebedVideoUrl(bikeDetail?.videoUrl);
 
-          <a href={`https://wa.me/${bikeDetail?.mobileNumber}`} target="_blank" rel="noopener noreferrer">
-            <div className={styles.message_box}>
-              <WhatsAppIcon className={styles.icon} />
-            </div>
-          </a>
+  if (isLoading) return <div className={styles.load_main}><Loader isLoading={isLoading}/></div>;
+  return <div className={styles.main_body}>
+    <div className={styles.pageShell}>
+      <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+        <a href="/">Home</a><KeyboardArrowRightIcon/>
+        <a href="/used-bikes">Used bikes</a>
+        {cityHref && <><KeyboardArrowRightIcon/><a href={cityHref}>Bikes in {cityName}</a></>}
+        {brandCityHref && <><KeyboardArrowRightIcon/><a href={brandCityHref}>{brandName} bikes in {cityName}</a></>}
+        <KeyboardArrowRightIcon/><span>{bikeDetail.title}</span>
+      </nav>
+      {availability === 'unconfirmed' && <div className={styles.old_ad_warning} role="status"><strong>Availability unconfirmed</strong><span>This is an older ad. Check the current asking price and availability with the seller before visiting or paying.</span></div>}
+      <main className={styles.main_container}>
+        <article className={styles.container_one}>
+          <header className={styles.listingHeader}>
+            <div className={styles.headerTop}><span className={styles.eyebrow}>USED BIKE CLASSIFIED</span><span className={`${styles.status} ${availability === 'sold' ? styles.sold : availability === 'unconfirmed' ? styles.unconfirmed : ''}`}>{availability === 'sold' ? 'Sold' : availability === 'unconfirmed' ? 'Availability unconfirmed' : 'Active listing'}</span></div>
+            <h1 className={styles.title}>{bikeDetail.title}</h1>
+            <div className={styles.listingMeta}>{cityName && <a href={cityHref}>{cityName}</a>}<span>Ad #{bikeDetail.id}</span><span className={styles.view_count}><VisibilityOutlinedIcon/>{bikeDetail.views_count || 0} views</span></div>
+            <p className={styles.mobilePrice}>{priceText}</p>
+          </header>
 
-          <a href={`sms:${bikeDetail?.mobileNumber}`}>
-            <div className={styles.message_box} style={{ color: "#1976d2", backgroundColor: "#1976d2", border: "1px solid #1976d2" }}><ChatIcon className={styles.icon} /></div>
-          </a>
-
-          <a href={`tel:${bikeDetail?.mobileNumber}`}>
-            <div className={styles.phone_box}><PhoneIcon className={styles.icon} /></div>
-          </a>
-
-        </div>
-      </div>
-      {
-        bikeDetail ?
-          <div className={styles.main_body}>
-            {isUsedBikeUpdateStale(bikeDetail?.updatedAt) && (
-              <div className={styles.warning_container}>
-              <div className={styles.old_ad_warning} role="alert">
-                This ad has not been updated in the last 60 days. Confirm availability with the seller.
-              </div>
-              </div>
-            )}
-            <main className={`${styles.main_container} used_bike_detail_pg`}>
-              <div className={styles.container_one}>
-                <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-                  <a href="/" className={styles.breadcrumbLink}>Home</a>
-                  <KeyboardArrowRightIcon className={styles.breadcrumbIcon} />
-                  <a href="/used-bikes" className={styles.breadcrumbLink}>Used Bikes</a>
-                  {cityHref ? (
-                    <>
-                      <KeyboardArrowRightIcon className={styles.breadcrumbIcon} />
-                      <a href={cityHref} className={styles.breadcrumbLink}>Bikes in {cityName}</a>
-                    </>
-                  ) : null}
-                  {brandCityHref ? (
-                    <>
-                      <KeyboardArrowRightIcon className={styles.breadcrumbIcon} />
-                      <a href={brandCityHref} className={styles.breadcrumbLink}>{brandName} Bikes in {cityName}</a>
-                    </>
-                  ) : null}
-                  <KeyboardArrowRightIcon className={styles.breadcrumbIcon} />
-                  <span className={styles.breadcrumbCurrent}>{bikeDetail?.title}</span>
-                </nav>
-                <h1 className={styles.title}> {bikeDetail?.title}  </h1>
-                <p className={styles.view_count}>
-                  <VisibilityOutlinedIcon className={styles.view_icon} />
-                  {bikeDetail?.views_count || 0} views
-                </p>
-
-                <Swiper
-                  spaceBetween={50}
-                  slidesPerView={1}
-                  onSlideChange={() => console.log('slide change')}
-                  onSwiper={(swiper) => console.log(swiper)}
-                  modules={[Navigation, FreeMode]}
-                  navigation={true}
-                  initialSlide={0}
-                  loop={true}
-                  className='usedbikeDetailSwiper'
-                >
-                  {
-                    bikeDetail?.images && bikeDetail?.images.length > 0 ?
-                      bikeDetail.images.map((imgUrl: any, ind: any) => {
-                        return (
-                          <SwiperSlide key={imgUrl}>
-                            <div className={`${watermarkStyles.image} ${watermarkStyles.gallery}`}>
-                              <img src={cloudinaryLoader(imgUrl, 800, "auto")} alt={bikeDetail?.title} className={styles.slider_img} />
-                            </div>
-                          </SwiperSlide>
-                        )
-                      }) :
-                      <SwiperSlide key=''>
-                        <div className={`${watermarkStyles.image} ${watermarkStyles.gallery}`}>
-                          <img src='https://res.cloudinary.com/dtroqldun/image/upload/c_scale,f_auto,h_200,q_auto,w_auto,dpr_auto/v1549082792/ebike-graphics/placeholders/used_bike_default_pic.png' alt={bikeDetail?.title} className={styles.slider_img} />
-                        </div>
-                      </SwiperSlide>
-                  }
-                </Swiper>
-
-
-                <table width="100%" className={styles.info_content} style={{ marginTop: "20px" }}>
-                  <tbody>
-                    <tr style={{boxShadow:"0px 0px 10px #ababab91" ,}}>
-                      <td>
-                        <p className={styles.info_field}> <b> Model </b> </p>
-                        <p className={styles.info_field}> {bikeYear && bikeYear?.length > 0 && bikeYear[0].year} </p>
-                      </td>
-                      <td>
-                        <p className={styles.info_field}> <b> Brand </b> </p>
-                        <p className={styles.info_field}> {bikeBrand && bikeBrand?.length > 0 && bikeBrand[0].brandName} </p>
-                      </td>
-                      <td>
-                        <p className={styles.info_field}> <b> {bikeDetail.powerType === 'electric' ? 'Motor power (W)' : 'Bike CC'} </b> </p>
-                        <p className={styles.info_field}> {bikeDetail.powerType === 'electric' ? bikeDetail.motorPowerW || 'Not provided' : bikeDetail.cc || 'Not provided'}</p>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <table width="100%" className={styles.info_content}>
-                  {/* style={{boxShadow:"0px 0px 10px #ababab91"}} */}
-                  <tbody>
-                    <tr >
-                      <td className={styles.info_field_two}> <b> Location </b> </td>
-                      <td className={styles.info_field_two}> {cityName} </td>
-
-                      <td className={styles.info_field_two}> <b> Last update </b> </td>
-                      <td className={styles.info_field_two}> {formatUsedBikeLastUpdate(bikeDetail?.updatedAt)} </td>
-                    </tr>
-                    <tr>
-                      <td className={styles.info_field_two}> <b> Body Type </b> </td>
-                      <td className={styles.info_field_two}>Standard</td>
-                      <td className={styles.info_field_two}> <b> Ad ID </b>  </td>
-                      <td className={styles.info_field_two}> {bikeDetail?.id} </td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                <UsedBikeAttributesDetails ad={bikeDetail} />
-                <div className={styles.seller_comments}>
-                  <h6 className={styles.bike_dec_title} > Bike Description </h6>
-                  <div className={styles.seller_comments_desc} dangerouslySetInnerHTML={{ __html: bikeDetail.description }} />
+          <section className={styles.galleryCard} aria-label="Bike photos">
+            <Swiper spaceBetween={12} slidesPerView={1} modules={[Navigation, FreeMode]} navigation={photos.length > 1} loop={false}
+              onSwiper={swiper => { galleryRef.current = swiper; }} onSlideChange={swiper => setActiveImage(swiper.realIndex)} className={styles.photoSwiper}>
+              {(photos.length ? photos : [placeholder]).map((imgUrl, index) => <SwiperSlide key={`${imgUrl}-${index}`}>
+                <div className={`${styles.galleryImage} ${watermarkStyles.image} ${watermarkStyles.gallery}`}>
+                  <img src={cloudinaryLoader(imgUrl, 1000, 'auto')} alt={`${bikeDetail.title || 'Used bike'} — photo ${index + 1}`} className={styles.slider_img} width={900} height={600} loading={index === 0 ? 'eager' : 'lazy'} fetchPriority={index === 0 ? 'high' : 'auto'}/>
                 </div>
+              </SwiperSlide>)}
+            </Swiper>
+            <div className={styles.galleryFooter}><span>Seller photos</span><span>{photos.length ? `${activeImage + 1} / ${photos.length} photos` : 'No photos provided'}</span></div>
+            {photos.length > 1 && <div className={styles.thumbnails} aria-label="Choose a bike photo">{photos.map((photo, index) => <button type="button" key={`${photo}-${index}`} aria-label={`Show photo ${index + 1}`} aria-pressed={activeImage === index} onClick={() => galleryRef.current?.slideTo(index)}><img src={cloudinaryLoader(photo, 160, 'auto')} alt="" width={80} height={60} loading="lazy"/></button>)}</div>}
+          </section>
 
-                <div className={styles.seo_text_box}>
-                  <p>
-                    {bikeDetail?.title || 'This used bike'} is listed for sale {cityName ? `in ${cityName}` : 'in Pakistan'}
-                    {brandName ? ` under the ${brandName} used bikes category` : ''}. Buyers can review the
-                    {yearName ? ` ${yearName} model year,` : ''}{bikeDetail?.cc ? ` ${bikeDetail.cc}cc engine details,` : ''}
-                    {priceText ? ` ${priceText} asking price,` : ''} photos, seller information and location before contacting the owner.
-                    Browse this second hand motorcycle ad on ebike.pk to compare similar used bikes and make a better buying decision.
-                  </p>
-                </div>
+          <UsedBikeAttributesDetails ad={bikeDetail} overview={overview}/>
+          <section className={styles.contentCard} aria-labelledby="seller-description-heading"><h2 id="seller-description-heading">Seller description</h2><div className={styles.seller_comments_desc} dangerouslySetInnerHTML={{ __html: bikeDetail.description || '' }}/></section>
+          {video && <section className={styles.contentCard} aria-labelledby="bike-video-heading"><h2 id="bike-video-heading">Bike video</h2><iframe src={video} className={styles.bike_video} allow="autoplay; encrypted-media" title="Seller's bike video" allowFullScreen loading="lazy"/></section>}
+          <div className={styles.seo_text_box}><p>{bikeDetail.title || 'This used bike'} is listed {cityName ? `in ${cityName}` : 'in Pakistan'}{brandName ? ` under ${brandName} used bikes` : ''}. Compare {yearName ? `${yearName} model details, ` : ''}photos, the {priceText} asking price and similar listings. Confirm the current price, availability and ownership documents with the seller before buying.</p></div>
+        </article>
 
-              { bikeDetail?.videoUrl ?
-                <div className={styles.seller_comments}>
-                  <h6 className={styles.bike_dec_title} > Bike Video </h6>
-                  <div className={styles.bike_video}>
-                    {/* <iframe
-                      src={bikeDetail?.videoUrl ? embebedYoutubeVideoId(bikeDetail?.videoUrl) : ""}
-                      title="YouTube video player"
-                      className={styles.bike_video}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    ></iframe> */}
-                     {bikeDetail?.videoUrl?.includes("tiktok.com") ? (
-                        <iframe
-                          src={embebedVideoUrl(bikeDetail.videoUrl)}
-                          className={styles.bike_video}
-                          allow="autoplay; encrypted-media"
-                          title="TikTok video"
-                          allowFullScreen
-                        ></iframe>
-                      ) : (
-                        <iframe
-                          src={embebedVideoUrl(bikeDetail.videoUrl)}
-                          className={styles.bike_video}
-                          allow="autoplay; encrypted-media"
-                          title="YouTube video"
-                          allowFullScreen
-                        ></iframe>
-                      )}
-
-                  </div>
-                </div> : "" }
-
-              </div>
-
-              <div>
-                <div id="seller-contact" className={styles.container_two} style={{scrollMarginTop:90}}>
-                  {bikeDetail.is_sold ? <p role="status">This bike has been sold.</p> : bikeDetail.expiresAt && new Date(bikeDetail.expiresAt).getTime() <= Date.now() ? <p role="status">This ad has expired. Browse current listings below.</p> : null}
-                  <ReportAd id={bikeDetail.id}/>
-                  <h2 className={styles.price_text} >{formatUsedBikePrice(bikeDetail.price)}</h2>
-                  <hr />
-                  <p className={styles.sellerName}> Seller Name: {bikeDetail.sellerName} </p>
-                  <hr />
-                  {!showPhoneNo ?
-                    <p className={styles.seller_ph_text} onClick={() => setShowPhoneNo(true)}> Show Phone No </p> :
-                    <span className={styles.seller_ph_no} > {bikeDetail.mobileNumber.slice(
-                      0, 4)}-{bikeDetail.mobileNumber.slice(4)} </span>
-                  }
-                </div>
-
-                <div className={styles.container_four}>
-                  <div className={styles.transaction}>
-                    <h2 className={styles.tranc_text}>Instructions for Seller & Buyer</h2>
-                    <ol>
-                      <li> ebike.pk is not responsible for the authenticity/clearance of any motorcycle or its documents.</li>
-                      <li> Kindly Verify Motorcycle Papers and get the Clearance from RELEVANT AUTHORITY OF YOUR PROVINCE before finalizing the deal. </li>
-                      <li> Meet Safe Place for Finalizing your deal. </li>
-                    </ol>
-                  </div>
-                </div>
-
-                <div className={styles.sidebarAdWrapper}>
-                  <AdSense
-                    client="ca-pub-5167970563180610"
-                    slot="9214599249"
-                    format={null}
-                    responsive={false}
-                    adStyle={{ display: "inline-block", width: "250px", height: "250px" }}
-                  />
-                </div>
-              </div>
-
-            </main>
-
-            {similarBikeArr?.length > 0 ? 
-              <div className={styles.similarBikeDiv}>
-                <div className={styles.similarAdWrapper}>
-                  <AdSense
-                    client="ca-pub-5167970563180610"
-                    slot="9214599249"
-                  />
-                </div>
-                <h6 className={styles.similar_heading}> Similar Bikes </h6>
-                <SwiperCarousels sliderName='bikeSectionSwiperUsedBikde' sliderData={similarBikeArr} from='usedBikeComp' currentpage="used_bike" onBtnClick={() => { }} />
-              </div> 
-            : "" }
-
-            {similarBrandBikeArr?.length > 0 ?  
-            <div className={styles.similarBikeDiv}>
-              <h6 className={styles.similar_heading}>{bikeBrand && bikeBrand?.length > 0 && bikeBrand[0].brandName} Used Bikes</h6>
-              <SwiperCarousels sliderName='bikeSectionSwiperUsedBikde' sliderData={similarBrandBikeArr} from='usedBikeComp' currentpage="used_bike" onBtnClick={() => { }} />
-            </div> : "" }
-
-          {similarCCBikeArr?.length > 0 ? 
-          <div className={styles.similarBikeDiv}>
-              <h6 className={styles.similar_heading}>{bikeDetail.cc} CC Used Bikes</h6>
-              <SwiperCarousels sliderName='bikeSectionSwiperUsedBikde' sliderData={similarCCBikeArr} from='usedBikeComp' currentpage="used_bike" onBtnClick={() => { }} />
-            </div> : "" }
-          </div> : ""
-      }
-        <BrowseUsedBike />
-    </> : 
-    <div className={styles.load_main}>
-      <div className={styles.load_div}>
-        <Loader isLoading={isLoading} />
-      </div>
+        <aside className={styles.sidebar} aria-label="Seller and contact details">
+          <section id="seller-contact" className={styles.container_two}>
+            <p className={styles.askingLabel}>Asking price</p><h2 className={styles.price_text}>{priceText}</h2>
+            <div className={styles.sellerProfile}><span className={styles.avatar} aria-hidden="true">{String(bikeDetail.sellerName || 'S').trim().charAt(0).toUpperCase()}</span><div><p className={styles.profileLabel}>Listed by</p><p className={styles.sellerName}>{bikeDetail.sellerName || 'Seller'}</p></div></div>
+            {availability === 'sold' ? <p className={styles.contactNotice} role="status">This bike has been sold. <a href="/used-bikes">Browse more bikes</a>.</p> : <>
+              {availability === 'unconfirmed' && <p className={styles.contactNotice}>Ask the seller to confirm availability and the latest price.</p>}
+              {phone ? <>
+                {showPhoneNo ? <a href={`tel:${phone}`} className={styles.callButton}><PhoneIcon/>{phone}</a> : <button type="button" className={styles.callButton} onClick={() => setShowPhoneNo(true)} aria-expanded={showPhoneNo}><PhoneIcon/>Show phone number</button>}
+                <a href={`https://wa.me/${whatsappPhone}`} target="_blank" rel="noopener noreferrer" className={styles.whatsappButton}><WhatsAppIcon/>Chat on WhatsApp</a>
+                <a href={`sms:${phone}`} className={styles.smsLink}><ChatIcon/>Send an SMS</a>
+              </> : <p className={styles.contactNotice}>The seller has not provided a phone number.</p>}
+            </>}
+            <div className={styles.reportAction}><ReportAd id={bikeDetail.id}/></div>
+          </section>
+          <section className={styles.safetyCard}><span className={styles.eyebrow}>BUY WITH CONFIDENCE</span><h2>Before you make a deal</h2><ol><li>Meet the seller in a safe, public place and inspect the bike.</li><li>Verify ownership documents and clearance with the relevant provincial authority.</li><li>Confirm the price and availability before making any payment.</li></ol><p>ebike.pk connects buyers and sellers. Bike condition and documents must be checked independently.</p></section>
+          <div className={styles.sidebarAdWrapper}><span>Advertisement</span><AdSense client="ca-pub-5167970563180610" slot="9214599249" format={null} responsive={false} adStyle={{ display: 'inline-block', width: '250px', height: '250px' }}/></div>
+        </aside>
+      </main>
+      {similarBikeArr.length > 0 && <section className={styles.similarBikeDiv} aria-labelledby="similar-bikes-heading"><div className={styles.similarAdWrapper}><AdSense client="ca-pub-5167970563180610" slot="9214599249"/></div><h2 id="similar-bikes-heading">Explore similar bikes</h2><p>Compare seller asking prices, photos and condition.</p><SwiperCarousels sliderName="bikeSectionSwiperUsedBikde" sliderData={similarBikeArr} from="usedBikeComp" currentpage="used_bike" onBtnClick={() => {}}/></section>}
     </div>
-  );
-
+    <BrowseUsedBike/>
+    {phone && availability !== 'sold' && <nav className={styles.contact_box} aria-label="Quick seller contact"><a href={`tel:${phone}`}><PhoneIcon/>Call seller</a><a href={`https://wa.me/${whatsappPhone}`} target="_blank" rel="noopener noreferrer"><WhatsAppIcon/>WhatsApp</a><a href={`sms:${phone}`}><ChatIcon/>SMS</a></nav>}
+  </div>;
 }

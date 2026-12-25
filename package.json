@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "node server.js",
     "lint": "next lint",
+    "test:availability": "node --test tests/used-bike-availability-controls.test.cjs tests/used-bike-lifecycle.test.cjs",
     "test:seo": "node --test tests/marketplace-structured-data.test.cjs tests/new-bike-indexing.test.cjs tests/used-bike-indexing.test.cjs tests/seo-console-fixes.test.cjs tests/coverage-recovery.test.cjs"
   },
   "dependencies": {

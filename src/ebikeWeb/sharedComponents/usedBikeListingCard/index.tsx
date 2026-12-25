@@ -11,8 +11,9 @@ import {cloudinaryLoader,formatUsedBikeListTitle,priceWithCommas} from '@/generi
 import watermark from '../used-bike-watermark.module.scss';
 import {formatUsedBikeLastUpdate} from '@/ebikeWeb/utils/usedBikeDate';
 import styles from './index.module.scss';
+import {usedBikeAvailability} from '@/ebikeWeb/utils/usedBikeAvailability';
 const placeholder='https://res.cloudinary.com/dtroqldun/image/upload/c_scale,f_auto,h_200,q_auto,w_auto,dpr_auto/v1549082792/ebike-graphics/placeholders/used_bike_default_pic.png';
-type Props={ad:any;grid?:boolean;priority?:boolean;favourite:boolean;onFavourite:()=>void;onOpen:()=>void};
+type Props={ad:any;grid?:boolean;priority?:boolean;favourite?:boolean;onFavourite?:()=>void;onOpen?:()=>void};
 export default function UsedBikeListingCard({ad,grid=false,priority=false,favourite,onFavourite,onOpen}:Props){
  const href=buildUsedBikePath(ad);
  const city=ad.city?.city_name||CityArr.find(c=>String(c.id)===String(ad.cityId))?.city_name;
@@ -31,13 +32,14 @@ export default function UsedBikeListingCard({ad,grid=false,priority=false,favour
    {city&&<p className={styles.location}><LocationOnOutlined/>{city}{ad.area?` · ${ad.area}`:''}</p>}
    <h2><a href={href} onClick={onOpen}>{title}</a></h2>
    <ul className={styles.specs} aria-label="Bike specifications">{details.map((detail,i)=><li key={i}>{detail}</li>)}</ul>
+   {usedBikeAvailability(ad)==='unconfirmed'&&<p className={styles.unconfirmed}>Older ad · Availability unconfirmed</p>}
    <p className={styles.lastUpdate}>Last update: {formatUsedBikeLastUpdate(ad.updatedAt)}</p>
    {ad.sellerName&&<p className={styles.seller}>{ad.sellerName}</p>}
   </div>
   <div className={styles.purchase}>
    <div className={styles.price}><strong>{hasPrice?`PKR ${priceWithCommas(price)}`:'Call for price'}</strong>{hasPrice&&<span>Asking price</span>}</div>
    <div className={styles.actions}>
-    <button type="button" aria-label={favourite?`Remove ${title} from saved bikes`:`Save ${title}`} aria-pressed={favourite} className={`${styles.save} ${favourite?styles.saved:''}`} onClick={onFavourite}>{favourite?<FavoriteRounded/>:<FavoriteBorderRounded/>}</button>
+    {onFavourite&&<button type="button" aria-label={favourite?`Remove ${title} from saved bikes`:`Save ${title}`} aria-pressed={favourite} className={`${styles.save} ${favourite?styles.saved:''}`} onClick={onFavourite}>{favourite?<FavoriteRounded/>:<FavoriteBorderRounded/>}</button>}
     <a href={`${href}#seller-contact`} onClick={onOpen} className={styles.contact}>Contact seller<ArrowForwardRounded/></a>
    </div>
   </div>

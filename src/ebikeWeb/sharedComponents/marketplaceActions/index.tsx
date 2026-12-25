@@ -7,6 +7,8 @@ import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRound
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import { marketplaceClient } from '@/ebikeWeb/utils/marketplaceClient';
 import { usedBikeFilterUrl } from '@/ebikeWeb/utils/usedBikeFilters';
+import { usedBikeAvailability, usedBikeAvailabilityUntil } from '@/ebikeWeb/utils/usedBikeAvailability';
+import { formatUsedBikeLastUpdate } from '@/ebikeWeb/utils/usedBikeDate';
 export function SaveSearch({filters}:{filters:Record<string,any>}) {
  const [open,setOpen]=useState(false);const [name,setName]=useState('');const [message,setMessage]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const id=useId();
  async function save(event:React.FormEvent){
@@ -52,21 +54,42 @@ export function SavedSearches() {
 export function RenewAd({ ad, admin = false, onRenew }: {
     ad: any;
     admin?: boolean;
-    onRenew?: () => void;
+    onRenew?: (changes: any) => void;
 }) {
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
-    return <div className={styles.actions}><span>{ad.is_sold ? 'Sold' : ad.expiresAt && new Date(ad.expiresAt).getTime() <= Date.now() ? 'Expired' : ad.expiresAt ? 'Active until ' + new Date(ad.expiresAt).toLocaleDateString('en-PK') : 'Availability not recently confirmed'}</span> {!ad.is_sold && <button type="button" disabled={busy} onClick={async () => { setBusy(true); try {
-        await marketplaceClient(`classified/${ad.id}/renew`, 'POST', {}, admin);
-        setMessage('Availability confirmed for 60 days.');
-        onRenew?.();
+    const [error, setError] = useState('');
+    async function updateAvailability(available: boolean) {
+        const question = available
+            ? 'Have you called the seller and confirmed that this bike is still available? This starts a new 90-day availability period.'
+            : 'Has the seller confirmed that this bike is sold? It will be removed from active listings.';
+        if (!window.confirm(question)) return;
+        setBusy(true);
+        setMessage('');
+        setError('');
+        try {
+            const changes = await marketplaceClient(`admin/used-bike-listings/${ad.id}/availability`, 'POST', { available }, true);
+            onRenew?.(changes);
+            setMessage(available ? 'Availability confirmed for 90 days.' : 'Ad marked as sold.');
+        } catch (e) {
+            setError(e instanceof Error ? e.message : 'Unable to update availability. Please retry.');
+        } finally {
+            setBusy(false);
+        }
     }
-    catch (e) {
-        setMessage(e instanceof Error ? e.message : 'Unable to renew.');
-    }
-    finally {
-        setBusy(false);
-    } }}>Confirm still available / renew</button>}{message && <p role="status">{message}</p>}</div>;
+    const availability = usedBikeAvailability(ad);
+    const until = usedBikeAvailabilityUntil(ad);
+    return <div className={styles.actions} aria-busy={busy}>
+        <p><strong>Status:</strong> {availability === 'sold' ? 'Sold' : availability === 'active' ? `Active until ${formatUsedBikeLastUpdate(until)}` : 'Availability confirmation overdue'}</p>
+        {admin ? <>
+            <p><strong>Last availability confirmation:</strong> {formatUsedBikeLastUpdate(ad.lastConfirmedAt)}</p>
+            <p>Call the seller before confirming availability or marking this bike as sold. These actions save immediately.</p>
+            <button type="button" disabled={busy} onClick={() => updateAvailability(true)}>{busy ? 'Saving…' : ad.is_sold ? 'Confirm available again (90 days)' : 'Confirm availability (90 days)'}</button>
+            <button type="button" disabled={busy || Boolean(ad.is_sold)} onClick={() => updateAvailability(false)}>Mark as sold</button>
+        </> : !ad.is_sold && <p>Our team confirms availability by contacting the seller.</p>}
+        {message && <p role="status">{message}</p>}
+        {error && <p role="alert">{error}</p>}
+    </div>;
 }
 export function ReportAd({ id }: {
     id: number;

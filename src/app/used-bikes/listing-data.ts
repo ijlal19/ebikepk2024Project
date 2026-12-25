@@ -9,7 +9,7 @@ async function fetchListing(page: number, filters: Record<string,any> = {}) {
   const response = await fetch(`${Gconfig.ebikeApi}classified/get-custom-ads`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...filters, page, adslimit: 12, approved_only: true, exclude_sold: true,
+    body: JSON.stringify({ ...filters, page, adslimit: 12, availability: 'all', approved_only: true, exclude_sold: true,
       include_facets: true, require_image: true, active_only: true, summary_only: true, sort_by: filters.sort_by || 'updatedAt', sort_order: filters.sort_order || 'desc' }),
     cache: 'no-store',
   });
@@ -20,7 +20,7 @@ async function fetchListing(page: number, filters: Record<string,any> = {}) {
   }
   return data;
 }
-const getCachedListing = unstable_cache(fetchListing, ['public-used-bike-listing-v4'], { revalidate: 60 });
+const getCachedListing = unstable_cache(fetchListing, ['public-used-bike-listing-v6'], { revalidate: 60 });
 // Metadata and page rendering share one request, including filtered listings.
 // This cache is request-scoped; it does not retain searches between visitors.
 const getRequestListing = cache((page: number, filtersJson: string) => fetchListing(page, JSON.parse(filtersJson)));

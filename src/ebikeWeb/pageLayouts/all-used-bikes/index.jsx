@@ -27,6 +27,7 @@ import { useSearchParams } from "next/navigation";
 let SelectedADD = []
 let GetScroll = 0
 const qualityUsedBikeRequest = {
+    availability: 'all',
     approved_only: true,
     exclude_sold: true,
     require_image: true,
@@ -87,7 +88,7 @@ export default function AllUsedBike({
     pageHeading = 'Find Used Bikes & Motorcycles in Pakistan',
     pageSubheading = 'Used Honda, Suzuki, Yamaha & More',
     seoHeading = 'Used Bikes for Sale in Pakistan on ebike.pk',
-    seoIntro = 'ebike.pk is built for motorcycle buyers and sellers in Pakistan who want a simple way to find used bikes, compare prices and check available options by city, brand, year and CC. Whether you are looking for a 70cc daily ride, a 100cc commuter, a 125cc motorcycle or a 150cc bike, this page helps you discover active used bike ads with useful details before you make a decision.',
+    seoIntro = 'ebike.pk is built for motorcycle buyers and sellers in Pakistan who want a simple way to find used bikes, compare prices and check available options by city, brand, year and CC. Whether you are looking for a 70cc daily ride, a 100cc commuter, a 125cc motorcycle or a 150cc bike, this page helps you discover used bike ads with active listings first with useful details before you make a decision.',
     seoSections = usedBikeSeoSections,
     seoLinks = usedBikeSeoLinks,
     faqs = [],
@@ -319,13 +320,14 @@ export default function AllUsedBike({
             <aside className={styles.filterAside} aria-label="Refine your search"><Filters {...filterProps}/></aside>
             <section className={styles.results} aria-label="Used bike results">
                 <div className={styles.toolbar}>
-                    <div className={styles.resultCount}><h2>{isFilterFailed&&allBikesArr.length?'Similar bikes':'Available bikes'}</h2><p>{isFilterFailed&&allBikesArr.length?'No exact matches. Related suggestions below.':countText}</p></div>
+                    <div className={styles.resultCount}><h2>{isFilterFailed&&allBikesArr.length?'Similar bikes':'Bike listings'}</h2><p>{isFilterFailed&&allBikesArr.length?'No exact matches. Related suggestions below.':countText}</p></div>
                     <div className={styles.toolbarControls}>
                         <button type="button" className={styles.mobileFilterButton} onClick={()=>setshowfilter(true)}><FilterListIcon/>Filters{chips.length>0&&<span>{chips.length}</span>}</button>
                         <label className={styles.sort}><span>Sort by</span><select aria-label="Sort results" value={sortValue} onChange={e=>sortResults(e.target.value)}><option value="newest">Recently updated</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option><option value="mileage">Lowest mileage</option></select></label>
                         <div className={styles.viewToggle} aria-label="Display options"><button type="button" aria-label="List view" aria-pressed={!isGridSelected} onClick={()=>setIsGridSelected(false)}><FormatListBulleted/></button><button type="button" aria-label="Grid view" aria-pressed={isGridSelected} onClick={()=>setIsGridSelected(true)}><Apps/></button></div>
                     </div>
                 </div>
+                <p className={styles.availabilityNote}>Active ads appear first. Older ads follow with an “Availability unconfirmed” badge; check the current price and availability with the seller.</p>
                 <form className={styles.searchForm} method="get" action="/used-bikes" onSubmit={e=>{e.preventDefault();handleSearch(1)}}>
                     {Object.entries(initialFilters).filter(([key])=>key!=='search').map(([key,value])=><input key={key} type="hidden" name={key} value={Array.isArray(value)?value.join(','):String(value)}/>)}
                     <SearchIcon/><input aria-label="Search used bike listings" name="search" type="search" maxLength={200} value={SearchValue} onChange={e=>setSearchValue(e.target.value)} placeholder="Search by bike name or model…"/><button type="submit">Search</button>

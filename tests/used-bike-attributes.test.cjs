@@ -13,8 +13,9 @@ test('electric fields accept explicit units; invalid measurements and enum value
  assert.equal(attributes.serializeUsedBikeAttributes({powerType:'petrol',motorPowerW:1500}).motorPowerW,null);
 });
 test('specifications render in HTML using only supplied values, including zero mileage',()=>{
- const Details=load('src/ebikeWeb/sharedComponents/usedBikeAttributes/details.tsx',{'@/ebikeWeb/utils/usedBikeAttributes':attributes,'@/ebikeWeb/constants/globalData':{CityArr:[{id:1,city_name:'Karachi'}]}}).default;
+ const Details=load('src/ebikeWeb/sharedComponents/usedBikeAttributes/details.tsx',{'./details.module.scss':{},'@/ebikeWeb/utils/usedBikeAttributes':attributes,'@/ebikeWeb/constants/globalData':{CityArr:[{id:1,city_name:'Karachi'}]}}).default;
  const html=renderToStaticMarkup(React.createElement(Details,{ad:{powerType:'electric',motorPowerW:1500,mileageKm:0,registrationCityId:1,rangeKm:70}}));
+ assert.match(html,/<table/);assert.match(html,/<th scope="row"[^>]*>/);assert.ok(!html.includes('<dl'));
  for(const value of ['Electric','1500 W','0 km','Karachi','70 km'])assert.ok(html.includes(value),html);
  assert.equal(renderToStaticMarkup(React.createElement(Details,{ad:{}})),'');
 });

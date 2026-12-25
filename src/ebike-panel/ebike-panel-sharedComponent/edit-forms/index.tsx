@@ -500,8 +500,11 @@ const EditUsedBikeForm = () => {
                                       </DashboardField>
                                       {attributes.powerType !== 'electric' && <DashboardField label="Engine CC" htmlFor="edit-used-cc"><input id="edit-used-cc" type="number" min="1" max="10000" className={styles.input} value={bikeData?.cc || ''} onChange={e=>setBikeData({...bikeData,cc:e.target.value})}/></DashboardField>}
                                     </div>
-                                    <RenewAd admin ad={bikeData}/>
                                     <UsedBikeAttributesFields admin value={attributes} onChange={setAttributes} brandId={bikeData?.brandId} cityId={bikeData?.cityId} />
+                                </DashboardSection>
+
+                                <DashboardSection title="Availability & sold status" hint="Confirm the result of your call with the seller. You can update old ads here after 90 days as well.">
+                                    <RenewAd admin ad={bikeData} onRenew={changes => setBikeData((current: any) => ({ ...current, ...changes }))}/>
                                 </DashboardSection>
 
                                 <DashboardSection

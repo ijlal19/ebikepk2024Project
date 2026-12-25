@@ -1,3 +1,4 @@
+import { usedBikeDetailIndexable } from '@/ebikeWeb/utils/usedBikeAvailability';
 import {collectionMetadata,renderCollection,resolveBrowse,Search} from '../../collection-page';
 import {getPublicUsedBikeListing} from '../../listing-data';
 import { formatAttributeRows } from '@/ebikeWeb/utils/usedBikeAttributes';
@@ -143,10 +144,10 @@ export async function generateMetadata({ params,searchParams={} }: Props): Promi
         canonical: url
       },
       robots: {
-        index: add?.isApproved===true&&Array.isArray(add?.images)&&add.images.some(Boolean)&&!add?.is_sold&&(!add?.expiresAt||new Date(add.expiresAt).getTime()>Date.now()),
+        index: usedBikeDetailIndexable(add),
         follow: true,
         googleBot: {
-          index: add?.isApproved===true&&Array.isArray(add?.images)&&add.images.some(Boolean)&&!add?.is_sold&&(!add?.expiresAt||new Date(add.expiresAt).getTime()>Date.now()),
+          index: usedBikeDetailIndexable(add),
           follow: true,
           "max-image-preview": "large",
           "max-snippet": -1,
