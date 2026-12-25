@@ -1,8 +1,9 @@
-import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
+import { buildNewBikePath, buildNewBikeBrandPath, findNewBikeBrand } from '@/ebikeWeb/utils/newBikeUrl';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { getCatalogBrands, getCatalogBrandBikes } from '../brand-data';
 import * as React from 'react';
 import type { Metadata } from 'next';
 import AllNewBikeComp from "@/ebikeWeb/pageLayouts/all-new-bikes/index";
-import { getnewBikeData } from '@/ebikeWeb/functions/globalFuntions';
 import { DEFAULT_SHARE_IMAGE, SITE_URL, formatTitleText, stripHtml, toSecureUrl, trimText } from '@/app/metadata-utils';
 import { cloudinaryLoader } from '@/genericFunctions/geneFunc';
 
@@ -30,8 +31,11 @@ type BrandBike = {
 };
 
 async function getBrandBikes(slug: string): Promise<BrandBike[]> {
-  const data = await getnewBikeData({ brand: slug });
-  return Array.isArray(data) ? data : [];
+  const brand = findNewBikeBrand(await getCatalogBrands(), slug);
+  if (!brand) notFound();
+  const path = buildNewBikeBrandPath(brand.brandName)!;
+  if (path !== `/new-bikes/${encodeURIComponent(slug)}`) permanentRedirect(path);
+  return getCatalogBrandBikes(brand.brandName);
 }
 
 function getBrandSeo(data: BrandBike[], slug: string) {
@@ -96,10 +100,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       canonical: seo.canonicalUrl,
     },
     robots: {
-      index: true,
+      index: data.length > 0,
       follow: true,
       googleBot: {
-        index: true,
+        index: data.length > 0,
         follow: true,
         "max-image-preview": "large",
         "max-snippet": -1,
@@ -196,19 +200,12 @@ function buildBrandJsonLd(data: BrandBike[], slug: string) {
           position: index + 1,
           url: `${SITE_URL}${buildNewBikePath(bike) || '/new-bikes'}`,
           name: bike?.title || `${seo.brandName} Bike`,
+          // These links describe model information pages, not stock sold by ebike.pk.
           item: {
-            "@type": "Product",
+            "@type": "WebPage",
             name: bike?.title || `${seo.brandName} Bike`,
             url: `${SITE_URL}${buildNewBikePath(bike) || '/new-bikes'}`,
-            image: seo.image,
-            brand: seo.brandName,
-            offers: {
-              "@type": "Offer",
-              priceCurrency: "PKR",
-              ...(Number.isFinite(Number(bike?.price)) ? { price: Number(bike?.price) } : {}),
-              availability: "https://schema.org/InStock",
-              url: `${SITE_URL}${buildNewBikePath(bike) || '/new-bikes'}`
-            }
+            isPartOf: { "@id": `${SITE_URL}/#website` }
           }
         }))
       }
@@ -225,7 +222,13 @@ export default async function AllNewBikes({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildBrandJsonLd(data, params.slug)) }}
       />
-      <AllNewBikeComp initialBrandData={data} />
+      {data.length ? <AllNewBikeComp initialBrandData={data} /> : (
+        <main style={{ maxWidth: 1000, margin: '40px auto', padding: 20 }}>
+          <h1>{formatTitleText(params.slug)} Bikes in Pakistan</h1>
+          <p>No models are currently listed for this brand.</p>
+          <a href="/new-bikes">Explore other bike brands</a>
+        </main>
+      )}
     </>
   )
 }

@@ -52,14 +52,12 @@ const VideoCard = ({ video, featured = false }: { video: YoutubeVideo; featured?
 );
 
 const Bike_Videos = () => {
-    const [videos, setVideos] = useState<YoutubeVideo[]>([]);
+    const [videos, setVideos] = useState<YoutubeVideo[]>(Data);
     const [searchTerm, setSearchTerm] = useState("");
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(false);
 
     useEffect(() => {
         const fetchVideos = async () => {
-            setIsLoading(true);
-
             try {
                 const response = await fetch('/api/youtube/latest-videos?limit=24');
                 const res = await response.json();

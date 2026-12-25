@@ -20,12 +20,38 @@ function load(file, dependencies = {}, globals = {}) {
   return module.exports;
 }
 const { BrandArr } = load('src/ebikeWeb/constants/globalData.ts');
-const { buildNewBikePath } = load('src/ebikeWeb/utils/newBikeUrl.ts', {
+const { buildNewBikePath, buildNewBikeBrandPath, findNewBikeBrand } = load('src/ebikeWeb/utils/newBikeUrl.ts', {
   '@/ebikeWeb/constants/globalData': { BrandArr },
 });
 const bike = { id: 224, brandId: 7, bikeUrl: 'yamaha-yb-125-zDx', title: 'Yamaha YB 125Z Dx' };
 const correctPath = '/new-bikes/yamaha/yamaha-yb-125-zDx/224';
 const params = { slug: 'yamaha', slug2: bike.bikeUrl, slug3: '224' };
+test('brand collection links to model pages without claiming products are in stock for sale', async () => {
+  const bikes = [bike, { ...bike, id: 225, price: 0 }];
+  const route = load('src/app/new-bikes/[slug]/page.tsx', {
+    '@/ebikeWeb/utils/newBikeUrl': { buildNewBikePath, buildNewBikeBrandPath, findNewBikeBrand },
+    '../brand-data': { getCatalogBrands: async () => [{ id: 7, brandName: 'yamaha' }], getCatalogBrandBikes: async () => bikes },
+    '@/ebikeWeb/pageLayouts/all-new-bikes/index': () => null,
+    '@/ebikeWeb/functions/globalFuntions': { getnewBikeData: async () => bikes },
+    '@/app/metadata-utils': {
+      SITE_URL: 'https://www.ebike.pk', DEFAULT_SHARE_IMAGE: 'https://example.com/share.jpg',
+      formatTitleText: s => s, stripHtml: s => s, trimText: s => s, toSecureUrl: s => s,
+    },
+    '@/genericFunctions/geneFunc': { cloudinaryLoader: s => s },
+  });
+  const result = await route.default({ params: { slug: 'yamaha' } });
+  const script = result.props.children.find(child => child?.type === 'script');
+  const json = script.props.dangerouslySetInnerHTML.__html;
+  const graph = JSON.parse(json)['@graph'];
+  assert.equal(graph[0]['@type'], 'CollectionPage');
+  assert.equal(graph[1]['@type'], 'BreadcrumbList');
+  const items = graph.find(node => node['@type'] === 'ItemList').itemListElement;
+  assert.equal(items.length, 2);
+  assert.equal(items[0].item.url, `https://www.ebike.pk${correctPath}`);
+  for (const item of items) assert.equal(item.item['@type'], 'WebPage');
+  assert.ok(!/"(?:Product|Motorcycle|Vehicle|Offer|AggregateOffer)"/.test(json));
+  assert.ok(!/"(?:offers|availability|aggregateRating)":/.test(json));
+});
 function page(fetcher = async () => ({ ok: true, status: 200, json: async () => ({ success: true, bike, bikes: [] }) })) {
   return load('src/app/new-bikes/[slug]/[slug2]/[slug3]/page.tsx', {
     globalconfig: { ebikeApi: 'https://api.example/' },

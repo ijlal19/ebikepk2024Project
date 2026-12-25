@@ -1,6 +1,6 @@
 import {collectionMetadata,renderCollection,resolveBrowse,Search} from '../../collection-page';
 import {getPublicUsedBikeListing} from '../../listing-data';
-import { formatAttributeRows, powerTypeLabel } from '@/ebikeWeb/utils/usedBikeAttributes';
+import { formatAttributeRows } from '@/ebikeWeb/utils/usedBikeAttributes';
 import * as React from 'react';
 import UsedBikeCompDetail from "@/ebikeWeb/pageLayouts/used-bike/index"
 import { Metadata } from 'next'
@@ -180,7 +180,7 @@ export async function generateMetadata({ params,searchParams={} }: Props): Promi
   }
 
 function buildUsedBikeDetailJsonLd(product: any, params: Props["params"]) {
-    const { add, cityName, brandName, yearName, title, description, image, url } = getDetailSeo(product, params);
+    const { add, cityName, brandName, yearName, description, image, url } = getDetailSeo(product, params);
     const price = Number(add?.price);
 
     return {
@@ -201,26 +201,20 @@ function buildUsedBikeDetailJsonLd(product: any, params: Props["params"]) {
                     url: image
                 },
                 about: {
-                    "@type": "Motorcycle",
-                    ...(powerTypeLabel(add) ? { fuelType: powerTypeLabel(add) } : {}),
+                    // Motorcycle inherits Product and triggers product rich-result validation.
+                    // This page publishes a user's classified; ebike.pk is not the merchant.
+                    "@type": "Thing",
+                    ...(add?.id ? { identifier: String(add.id) } : {}),
                     name: add?.title || "Used bike classified ad",
                     description: [
                         brandName ? `${brandName} used motorcycle` : "Used motorcycle",
                         yearName ? `${yearName} model` : "",
                         add?.cc ? `${add.cc}cc` : "",
                         cityName ? `available in ${cityName}` : "available in Pakistan",
-                        Number.isFinite(price) && price > 0 ? `asking price PKR ${price}` : ""
+                        Number.isFinite(price) && price > 0 ? `asking price PKR ${price}` : "",
+                        ...formatAttributeRows(add, CityArr).map(([name, value]) => `${name}: ${value}`)
                     ].filter(Boolean).join(", "),
-                    image,
-                    additionalProperty: [
-                        ...formatAttributeRows(add, CityArr).map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
-                        add?.id ? { "@type": "PropertyValue", name: "Classified ad ID", value: String(add.id) } : null,
-                        yearName ? { "@type": "PropertyValue", name: "Model year", value: String(yearName) } : null,
-                        add?.cc ? { "@type": "PropertyValue", name: "Engine capacity", value: `${add.cc}cc` } : null,
-                        cityName ? { "@type": "PropertyValue", name: "City", value: cityName } : null,
-                        brandName ? { "@type": "PropertyValue", name: "Brand", value: brandName } : null,
-                        add?.sellerName ? { "@type": "PropertyValue", name: "Seller", value: add.sellerName } : null
-                    ].filter(Boolean)
+                    image
                 }
             },
             {

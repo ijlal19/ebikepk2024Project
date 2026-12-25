@@ -64,6 +64,22 @@ test('canonical, Open Graph and schema agree on the canonical ad URL', async () 
   const html = renderToStaticMarkup(page);
   assert.ok(html.includes(`https://www.ebike.pk${expected}#webpage`));
 });
+test('classified schema describes the ad without triggering product or merchant rich results', async () => {
+  const electricAd = { ...ad, powerType: 'electric', motorPowerW: 1500 };
+  const r = route(async () => ({ ok: true, status: 200, json: async () => ({ add: electricAd }) }));
+  const page = await r.default({ params });
+  const script = page.props.children.find(child => child?.type === 'script');
+  const json = script.props.dangerouslySetInnerHTML.__html;
+  const graph = JSON.parse(json)['@graph'];
+  assert.equal(graph[0]['@type'], 'WebPage');
+  assert.equal(graph[1]['@type'], 'BreadcrumbList');
+  assert.equal(graph[0].about['@type'], 'Thing');
+  assert.equal(graph[0].about.identifier, String(ad.id));
+  assert.match(graph[0].about.description, /asking price PKR 500000/);
+  assert.match(graph[0].about.description, /1500 W/);
+  assert.ok(!/"(?:Product|Motorcycle|Vehicle|Offer|AggregateOffer)"/.test(json));
+  assert.ok(!/"(?:offers|availability|aggregateRating|additionalProperty|fuelType)":/.test(json));
+});
 test('invalid IDs and API 404s are not found; API failures never become redirects or empty pages', async () => {
   await assert.rejects(route().default({ params: { ...params, id: 'bad' } }), e => e.digest === 'NEXT_NOT_FOUND');
   await assert.rejects(route(async () => ({ status: 404, json: async () => ({message:'Ad not found.'}) })).default({ params }), e => e.digest === 'NEXT_NOT_FOUND');

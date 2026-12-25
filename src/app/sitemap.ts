@@ -1,6 +1,6 @@
 import {browseSlug} from '@/ebikeWeb/utils/usedBikeBrowse';
 import { buildUsedBikePath } from '@/ebikeWeb/utils/usedBikeUrl';
-import { buildNewBikePath } from '@/ebikeWeb/utils/newBikeUrl';
+import { buildNewBikePath, buildNewBikeBrandPath } from '@/ebikeWeb/utils/newBikeUrl';
 import type { MetadataRoute } from "next";
 import Gconfig from "globalconfig";
 import { BrandArr, CityArr, YearArr } from "@/ebikeWeb/constants/globalData";
@@ -163,8 +163,8 @@ function buildStaticRoutes(): MetadataRoute.Sitemap {
 
 function buildBrandRoutes(brands: Brand[]): MetadataRoute.Sitemap {
   return brands.flatMap((brand) => {
-    const brandName = slugify(brand.brandName);
-    if (!brandName || !brand.id) {
+    const brandPath = buildNewBikeBrandPath(brand.brandName);
+    if (!brandPath || !brand.id) {
       return [];
     }
 
@@ -172,7 +172,7 @@ function buildBrandRoutes(brands: Brand[]): MetadataRoute.Sitemap {
 
     return [
       {
-        url: `${SITE_URL}/new-bikes/${brandName}`,
+        url: `${SITE_URL}${brandPath}`,
         lastModified,
         changeFrequency: "weekly",
         priority: 0.8
@@ -259,13 +259,13 @@ function buildMechanicRoutes(mechanics: Mechanic[]): MetadataRoute.Sitemap {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = buildStaticRoutes();
-  const brandRoutes = buildBrandRoutes(BrandArr as Brand[]);
   let bikeFilterRoutes: MetadataRoute.Sitemap = [];
 
   try {
     // Include newly added brands as well as the bundled legacy brand list.
-    const currentBrands = await fetchJson<Brand[]>('brand/get-brand').catch(() => BrandArr as Brand[]);
-    const brands = (Array.isArray(currentBrands) ? currentBrands : BrandArr as Brand[]).filter((brand) => brand?.brandName);
+    const currentBrands = await fetchJson<Brand[]>('brand/get-brand');
+    if (!Array.isArray(currentBrands)) throw new Error('Invalid sitemap brand catalog');
+    const brands = currentBrands.filter((brand) => brand?.brandName);
     const [blogs, dealers, mechanics, browsePages, facets, currentCities, newBikeGroups] = await Promise.all([
       fetchJson<Blog[]>("blog/get-all-blog"),
       fetchJson<Dealer[]>("dealers/get-dealer"),
@@ -278,7 +278,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           fetchJson<NewBike[]>("new-bikes/get-new-bikes-by-brand/", {
             method: "POST",
             body: JSON.stringify({ brand: brand.brandName })
-          }).catch(() => [])
+          }).then(bikes => {
+            if (!Array.isArray(bikes)) throw new Error('Invalid sitemap model catalog');
+            return bikes;
+          })
         )
       )
     ]);
@@ -297,7 +300,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]);
     return cleanSitemapRoutes([
       ...staticRoutes,
-      ...brandRoutes,
+      ...buildBrandRoutes(brands.filter((_, index) => newBikeGroups[index].length > 0)),
       ...bikeFilterRoutes,
       ...buildNewBikeRoutes(newBikeGroups.flat()),
       ...collectionRoutes,
@@ -305,11 +308,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...buildDealerRoutes(Array.isArray(dealers) ? dealers : []),
       ...buildMechanicRoutes(Array.isArray(mechanics) ? mechanics : [])
     ]);
-  } catch {
-    return cleanSitemapRoutes([
-      ...staticRoutes,
-      ...brandRoutes,
-      ...bikeFilterRoutes
-    ]);
+  } catch (error) {
+    // A temporary API failure must not replace the full sitemap with a small,
+    // successful response containing empty or noncanonical brand pages.
+    throw error;
   }
 }

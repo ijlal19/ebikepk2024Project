@@ -16,6 +16,17 @@ function segment(value: unknown): string | null {
   return text;
 }
 
+export function buildNewBikeBrandPath(brandName?: string | null): string | null {
+  const brand = segment(brandName);
+  return brand ? `/new-bikes/${encodeURIComponent(brand)}` : null;
+}
+
+export function findNewBikeBrand<T extends { brandName?: string | null }>(brands: T[], slug: string): T | undefined {
+  const key = (value: string) => value.trim().toLowerCase().replace(/[\s_-]+/g, '-');
+  return brands.find(brand => brand.brandName?.trim() === slug)
+    || brands.find(brand => brand.brandName && key(brand.brandName) === key(slug));
+}
+
 // Preserve saved slugs, brand casing and underscores in existing public URLs.
 export function buildNewBikePath(bike?: NewBikeUrlData | null): string | null {
   if (!bike) return null;

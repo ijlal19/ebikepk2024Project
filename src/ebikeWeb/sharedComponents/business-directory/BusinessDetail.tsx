@@ -11,25 +11,26 @@ import BusinessCard, { BusinessLogo } from './BusinessCard';
 import { brandLabel, Business, BusinessKind, mapHref, phoneNumber, uniqueBusinesses } from './utils';
 import styles from './index.module.scss';
 
-export default function BusinessDetail({ kind }: { kind: BusinessKind }) {
+export default function BusinessDetail({ kind, initialBusiness }: { kind: BusinessKind; initialBusiness?: Business }) {
   const params = useParams();
   const id = String(kind === 'dealer' ? params.dealerid || '' : params.mechanicid || '');
   const isDealer = kind === 'dealer';
   const plural = isDealer ? 'dealers' : 'mechanics';
   const label = isDealer ? 'Dealers' : 'Mechanics';
-  const [business, setBusiness] = useState<Business | null>(null);
+  const [business, setBusiness] = useState<Business | null>(initialBusiness || null);
   const [similar, setSimilar] = useState<Business[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialBusiness);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
     async function load() {
-      setLoading(true);
-      setBusiness(null);
+      const initial = String(initialBusiness?.id) === id && retry === 0 ? initialBusiness : undefined;
+      setLoading(!initial);
+      setBusiness(initial || null);
       setSimilar([]);
       try {
-        const result = await (isDealer ? getSingleDealerDetails(id) : getSingleMechanicsDetails(id));
+        const result = initial || await (isDealer ? getSingleDealerDetails(id) : getSingleMechanicsDetails(id));
         if (!active) return;
         if (!result?.id || !result?.shop_name) return;
         setBusiness(result);
@@ -47,7 +48,7 @@ export default function BusinessDetail({ kind }: { kind: BusinessKind }) {
     }
     load();
     return () => { active = false; };
-  }, [id, isDealer, retry]);
+  }, [id, isDealer, retry, initialBusiness]);
 
   if (loading) return <main className={styles.loading}><Loader isLoading /><p>Loading {kind} details…</p></main>;
   if (!business) return <main className={styles.page}><div className={styles.container}><div className={styles.empty}><LocationOnOutlined /><h1>Business details unavailable</h1><p>We couldn’t load this listing. Try again or explore the directory.</p><button onClick={() => setRetry(value => value + 1)}>Try again</button><Link href={`/${plural}`}>Browse {plural} <ArrowForward /></Link></div></div></main>;

@@ -9,7 +9,8 @@
     "dev": "node server.js",
     "build": "next build",
     "start": "node server.js",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:seo": "node --test tests/marketplace-structured-data.test.cjs tests/new-bike-indexing.test.cjs tests/used-bike-indexing.test.cjs tests/seo-console-fixes.test.cjs"
   },
   "dependencies": {
     "@emotion/react": "^11.13.0",

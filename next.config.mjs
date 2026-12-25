@@ -2,6 +2,8 @@
 const nextConfig = {
   async redirects() {
     return [
+      { source: '/sitemap', destination: '/sitemap.xml', permanent: true },
+      { source: '/stemap.xml', destination: '/sitemap.xml', permanent: true },
       {
         source: '/shop/:path*',
         destination: '/',
