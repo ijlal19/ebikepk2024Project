@@ -119,20 +119,40 @@ function cleanSitemapRoutes(routes: MetadataRoute.Sitemap): MetadataRoute.Sitema
 }
 
 async function fetchJson<T>(endpoint: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${Gconfig.ebikeApi}${endpoint}`, {
-    ...init,
-    next: { revalidate },
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {})
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(`${Gconfig.ebikeApi}${endpoint}`, {
+        ...init, next: { revalidate },
+        headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
+      });
+    } catch (error) {
+      if (attempt === 2) throw error;
+      continue;
     }
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${endpoint}: ${response.status}`);
+    if (response.ok) return response.json();
+    if (attempt === 2 || (response.status !== 429 && response.status < 500)) {
+      throw new Error(`Failed to fetch ${endpoint}: ${response.status}`);
+    }
   }
+  throw new Error(`Failed to fetch ${endpoint}`);
+}
 
-  return response.json();
+async function loadNewBikeGroups(brands: Brand[]): Promise<NewBike[][]> {
+  const groups: NewBike[][] = new Array(brands.length);
+  let cursor = 0;
+  // Avoid opening a request for every brand at once against the shared API.
+  await Promise.all(Array.from({ length: Math.min(4, brands.length) }, async () => {
+    while (cursor < brands.length) {
+      const index = cursor++;
+      const bikes = await fetchJson<NewBike[]>('new-bikes/get-new-bikes-by-brand/', {
+        method: 'POST', body: JSON.stringify({ brand: brands[index].brandName }),
+      });
+      if (!Array.isArray(bikes)) throw new Error('Invalid sitemap model catalog');
+      groups[index] = bikes;
+    }
+  }));
+  return groups;
 }
 
 function buildStaticRoutes(): MetadataRoute.Sitemap {
@@ -273,17 +293,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       fetchJson<any[]>('classified/browse-pages'),
       fetchJson<Record<string,any[]>>('classified/browse-facets'),
       fetchJson<City[]>('city/get-city'),
-      Promise.all(
-        brands.map((brand) =>
-          fetchJson<NewBike[]>("new-bikes/get-new-bikes-by-brand/", {
-            method: "POST",
-            body: JSON.stringify({ brand: brand.brandName })
-          }).then(bikes => {
-            if (!Array.isArray(bikes)) throw new Error('Invalid sitemap model catalog');
-            return bikes;
-          })
-        )
-      )
+      loadNewBikeGroups(brands)
     ]);
 
     for(const [key,entries]of Object.entries(facets))for(const entry of entries){
@@ -305,6 +315,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...buildNewBikeRoutes(newBikeGroups.flat()),
       ...collectionRoutes,
       ...buildBlogRoutes(filterVisibleBlogs(Array.isArray(blogs) ? blogs : [])),
+      ...Array.from(new Set(filterVisibleBlogs(Array.isArray(blogs) ? blogs : []).map(blog => slugify(blog.blog_category?.name)).filter(Boolean)))
+        .map(category => ({ url: `${SITE_URL}/blog/${category}`, changeFrequency: 'weekly' as const })),
       ...buildDealerRoutes(Array.isArray(dealers) ? dealers : []),
       ...buildMechanicRoutes(Array.isArray(mechanics) ? mechanics : [])
     ]);

@@ -72,14 +72,14 @@ const getDisplayBlogDate = (createdAt?: string) => ({
   formattedDate: formatBlogDate(createdAt),
 });
 
-const BlogDetails = () => {
+const BlogDetails = ({ initialBlog = null }: { initialBlog?: any }) => {
   const [IsLogin, setIsLogin] = useState<any>('not_login');
   const [allDealerArr, setAllDelaerArr] = useState([]);
   const [featuredData, setFeaturedData] = useState([]);
   const [displayicon, setDisplayIcon] = useState(true);
   const isMobile = useMediaQuery('(max-width:768px)');
-  const [DataBlog, setDataBlog]: any = useState(null);
-  const [CommentArr, setCommentArr]: any = useState();
+  const [DataBlog, setDataBlog]: any = useState(initialBlog);
+  const [CommentArr, setCommentArr]: any = useState(initialBlog?.blog_comments);
   const [isLoading, setIsLoading] = useState(false);
   const [BlogData, setBlogData] = useState<any[]>([]);
   const [Comment, setComment] = useState('');
@@ -135,7 +135,6 @@ const BlogDetails = () => {
 
   const brandName = ['honda', 'zxmco', 'united', 'crown', 'yamaha'];
   async function fetchDealerinfo() {
-    setIsLoading(true)
     const randomBrand = brandName[Math.floor(Math.random() * brandName.length)];
     let res = await getnewBikeData({ brand: randomBrand })
     if (res?.length > 0) {
@@ -154,7 +153,8 @@ const BlogDetails = () => {
         incrementBlogViews(blogId);
       }
     }
-    let res = await getSingleBlogData(id)
+    let res = initialBlog && String(initialBlog.id) === String(id) ? initialBlog : await getSingleBlogData(id)
+    if (!res) return;
 
     if (res.bloghtml) {
       res.bloghtml = res.bloghtml.toString().replace('<p data-f-id="pbf" style="text-align: center; font-size: 14px; margin-top: 30px; opacity: 0.65; font-family: sans-serif;">Powered by <a href="https://www.froala.com/wysiwyg-editor?pb=1" title="Froala Editor">Froala Editor</a></p>', '');
@@ -310,7 +310,7 @@ const BlogDetails = () => {
 
               <Box className={styles.blog_details_content}>
 
-                <Typography className={styles.blogTitle}>
+                <Typography component="h1" className={styles.blogTitle}>
                   {DataBlog.blogTitle}
                 </Typography>
 

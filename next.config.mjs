@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+const recoveredContentRedirects = JSON.parse(readFileSync(new URL('./src/app/legacy-content-redirects.json', import.meta.url), 'utf8'));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   async redirects() {
     return [
+      ...recoveredContentRedirects,
       { source: '/sitemap', destination: '/sitemap.xml', permanent: true },
       { source: '/stemap.xml', destination: '/sitemap.xml', permanent: true },
       {

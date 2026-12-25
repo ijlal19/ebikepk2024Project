@@ -101,11 +101,6 @@ export default async function Home() {
         name: "ebike.pk",
         description: homeDescription,
         inLanguage: "en-PK",
-        potentialAction: {
-          "@type": "SearchAction",
-          target: `${SITE_URL}/search?keyword={search_term_string}`,
-          "query-input": "required name=search_term_string"
-        }
       },
       {
         "@type": "Organization",

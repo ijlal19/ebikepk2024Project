@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "node server.js",
     "lint": "next lint",
-    "test:seo": "node --test tests/marketplace-structured-data.test.cjs tests/new-bike-indexing.test.cjs tests/used-bike-indexing.test.cjs tests/seo-console-fixes.test.cjs"
+    "test:seo": "node --test tests/marketplace-structured-data.test.cjs tests/new-bike-indexing.test.cjs tests/used-bike-indexing.test.cjs tests/seo-console-fixes.test.cjs tests/coverage-recovery.test.cjs"
   },
   "dependencies": {
     "@emotion/react": "^11.13.0",

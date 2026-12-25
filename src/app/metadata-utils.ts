@@ -73,7 +73,7 @@ function slugify(value?: string | null) {
 }
 
 function getBlogSlug(blogInfo?: any) {
-    const apiSlug = String(blogInfo?.slug || "").trim();
+    const apiSlug = String(blogInfo?.slug || "").trim().replace(/^\/+|\/+$/g, '');
 
     return apiSlug || slugify(blogInfo?.blogTitle);
 }
@@ -83,7 +83,7 @@ function buildBlogPath(blogInfo?: any) {
     const categorySlug = slugify(blogInfo?.blog_category?.name || "blog");
     const blogId = blogInfo?.id;
 
-    return blogSlug && blogId ? `/blog/${categorySlug}/${blogSlug}/${blogId}` : "/blog";
+    return blogSlug && blogId ? `/blog/${categorySlug}/${encodeURIComponent(blogSlug)}/${blogId}` : "/blog";
 }
 
 function buildBlogUrl(blogInfo?: any) {

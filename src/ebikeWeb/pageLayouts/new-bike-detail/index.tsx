@@ -36,21 +36,21 @@ type NewBikeDetailsCompProps = {
 
 export default function NewBikeBrand({ _responsedetails }: NewBikeDetailsCompProps) {
 
-  const [AllnewBikeDetailsArr, setAllnewBikeDetailsArr]: any = useState([]);
-  const [AllnewBikeCardArr, setAllnewBikeCardArr]: any = useState();
+  const [AllnewBikeDetailsArr, setAllnewBikeDetailsArr]: any = useState(_responsedetails || []);
+  const [AllnewBikeCardArr, setAllnewBikeCardArr]: any = useState(_responsedetails?.[0]?.bikes || []);
   const [customer, setCustomer] = useState<any>('not_login');
   const [moreReviewArray, setmoreReviewArray] = useState();
   const [allDealerArr, setAllDelaerArr]: any = useState([]);
   const [writePopup, setWritePopup] = useState(false);
   const isMobile = useMediaQuery('(max-width:768px)');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!_responsedetails?.[0]?.bike);
   const [morePopup, setMorePopup] = useState(false);
   const [similarBrandUsedBike, setSimilarBrandUsedBike] = useState([]);
   const [similarCCUsedBike, setSimilarCCUsedBike] = useState([]);
   const [relatedBlogs, setRelatedBlogs] = useState<any[]>([]);
   const [thumbsSwiper, setThumbsSwiper] = useState<SwiperType | null>(null)
   const [allMechanicArr, setAllMechanicArr]: any = useState([]);
-  const [isElectricBike, setIsElectricBike]: any = useState(false);
+  const [isElectricBike, setIsElectricBike]: any = useState(Boolean(_responsedetails?.[0]?.bike?.focus_keyword?.toLowerCase().includes('electric-bike')));
   const router = useRouter()
   const params = useParams()
 
@@ -308,7 +308,7 @@ export default function NewBikeBrand({ _responsedetails }: NewBikeDetailsCompPro
 
                           <Box>
 
-                            <Typography className={styles.title}>{e?.bike?.title}</Typography>
+                            <Typography component="h1" className={styles.title}>{e?.bike?.title}</Typography>
 
                             <Swiper
                               onSwiper={setThumbsSwiper}
@@ -320,7 +320,7 @@ export default function NewBikeBrand({ _responsedetails }: NewBikeDetailsCompPro
                               modules={[Thumbs]}
                               className="w-20 h-[400px] thumbSwiper"
                             >
-                              {e?.bike?.images.map((img: any, index: any) => (
+                              {e?.bike?.images?.map((img: any, index: any) => (
                                 <SwiperSlide key={index}>
                                   <img src={cloudinaryLoader(img, 160, 'auto')} alt={`thumb-${index}`} className="cursor-pointer object-cover" />
                                 </SwiperSlide>
@@ -335,7 +335,7 @@ export default function NewBikeBrand({ _responsedetails }: NewBikeDetailsCompPro
                               thumbs={{ swiper: thumbsSwiper }}
                               simulateTouch={true}
                             >
-                              {e?.bike?.images && e?.bike?.images?.length > 0 && e?.bike?.images.map((item: any, index: any) => (
+                              {e?.bike?.images && e?.bike?.images?.length > 0 && e?.bike?.images?.map((item: any, index: any) => (
                                 <SwiperSlide key={index}>
                                   <Box className={styles.bike_image}>
                                     <img src={cloudinaryLoader(item, 1000, 'auto')} alt={e?.bike?.title} className={styles.image} />

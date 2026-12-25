@@ -1,10 +1,19 @@
 import BlogDetails from '@/ebikeWeb/pageLayouts/blog-details/index'
 import { Metadata } from 'next'
-import { getSingleBlogData,  } from '@/ebikeWeb/functions/globalFuntions'
-import { buildBlogUrl, DEFAULT_SHARE_IMAGE, resolveBlogShareImage, slugify, toSecureUrl, trimText, SITE_URL } from '@/app/metadata-utils';
+import { getPublicBlog } from '../../../blog-data';
+import { permanentRedirect } from 'next/navigation';
+import { buildBlogPath, buildBlogUrl, DEFAULT_SHARE_IMAGE, resolveBlogShareImage, slugify, toSecureUrl, trimText, SITE_URL } from '@/app/metadata-utils';
 import { buildBlogBreadcrumbItems } from '../../../blog-utils';
 type Props = {
-  params: { id: string }
+  params: { category: string; tilte: string; id: string }
+}
+
+async function resolveBlog(params: Props['params']) {
+  const blog = await getPublicBlog(params.id);
+  const path = buildBlogPath(blog);
+  const requested = `/blog/${encodeURIComponent(params.category)}/${encodeURIComponent(params.tilte)}/${params.id}`;
+  if (requested !== path) permanentRedirect(path);
+  return blog;
 }
 
 function buildAuthorUrl(author: any) {
@@ -16,7 +25,7 @@ function buildAuthorUrl(author: any) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const blog = await getSingleBlogData(params.id)
+  const blog = await resolveBlog(params)
   const title = blog?.blogTitle ? `${blog.blogTitle} | ebike.pk` : "Blog | ebike.pk";
   const description = trimText(blog?.meta_description || blog?.bloghtml || blog?.blogDescription, 170);
   const ogImage = resolveBlogShareImage(blog?.featuredImage) || DEFAULT_SHARE_IMAGE;
@@ -73,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Blog({ params }: Props) {
-  const blog = await getSingleBlogData(params.id);
+  const blog = await resolveBlog(params);
   const canonicalUrl = buildBlogUrl(blog);
   const ogImage = resolveBlogShareImage(blog?.featuredImage) || DEFAULT_SHARE_IMAGE;
   const authorName = blog?.author?.name || blog?.authorname?.trim() || 'ebike.pk';
@@ -127,7 +136,7 @@ export default async function Blog({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-      <BlogDetails />
+      <BlogDetails initialBlog={blog} />
     </>
   )
 }
